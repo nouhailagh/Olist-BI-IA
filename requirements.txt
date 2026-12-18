@@ -1,0 +1,27 @@
+
+# Data acquisition
+kaggle
+kagglehub
+
+# Data manipulation
+pandas
+numpy
+
+# Data visualization
+matplotlib
+seaborn
+
+# Database connectivity
+sqlalchemy
+psycopg[binary]
+
+# Machine Learning
+scikit-learn
+joblib
+
+# Jupyter Notebook
+jupyter
+ipykernel
+
+# Configuration
+python-dotenv
