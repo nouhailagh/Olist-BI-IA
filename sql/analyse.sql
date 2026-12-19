@@ -500,3 +500,179 @@ WHERE f.note_client IS NOT NULL
 GROUP BY d.annee_mois
 ORDER BY d.annee_mois;
 
+
+-- =====================================================
+-- Axe 4 : Performance des vendeurs
+-- =====================================================
+
+
+-- Q29. Nombre de vendeurs actifs dans les ventes
+
+SELECT
+    COUNT(DISTINCT vendeur_key) AS nb_vendeurs
+FROM dw.fact_ventes;
+
+
+-- Q30. Chiffre d'affaires par vendeur
+
+SELECT
+    v.seller_id,
+    COUNT(DISTINCT f.order_id) AS nb_commandes,
+    COUNT(*) AS nb_articles,
+    ROUND(SUM(f.prix), 2) AS chiffre_affaires
+
+FROM dw.fact_ventes f
+JOIN dw.dim_vendeur v
+    ON f.vendeur_key = v.vendeur_key
+
+GROUP BY v.seller_id
+ORDER BY chiffre_affaires DESC;
+
+
+-- Q31. Top 10 des vendeurs par chiffre d'affaires
+
+SELECT
+    v.seller_id,
+    COUNT(DISTINCT f.order_id) AS nb_commandes,
+    ROUND(SUM(f.prix), 2) AS chiffre_affaires
+
+FROM dw.fact_ventes f
+JOIN dw.dim_vendeur v
+    ON f.vendeur_key = v.vendeur_key
+
+GROUP BY v.seller_id
+ORDER BY chiffre_affaires DESC, v.seller_id
+LIMIT 10;
+
+
+-- Q32. Classement des vendeurs par Etat
+-- Utilisation de RANK()
+
+WITH ventes_vendeurs AS (
+    SELECT
+        v.seller_id,
+        g.etat,
+        SUM(f.prix) AS chiffre_affaires,
+        COUNT(DISTINCT f.order_id) AS nb_commandes
+
+    FROM dw.fact_ventes f
+    JOIN dw.dim_vendeur v
+        ON f.vendeur_key = v.vendeur_key
+    JOIN dw.dim_geographie g
+        ON f.geographie_vendeur_key = g.geographie_key
+
+    WHERE g.etat <> 'ZZ'
+
+    GROUP BY v.seller_id, g.etat
+)
+
+SELECT
+    seller_id,
+    etat,
+    ROUND(chiffre_affaires, 2) AS chiffre_affaires,
+    nb_commandes,
+
+    RANK() OVER (
+        PARTITION BY etat
+        ORDER BY chiffre_affaires DESC
+    ) AS rang_regional
+
+FROM ventes_vendeurs
+ORDER BY etat, rang_regional, seller_id;
+
+
+-- Q33. Note moyenne par vendeur
+-- Une seule ligne par couple vendeur-commande
+
+WITH vendeur_commandes AS (
+    SELECT DISTINCT
+        vendeur_key,
+        order_id
+    FROM dw.fact_ventes
+)
+
+SELECT
+    v.seller_id,
+    COUNT(*) AS nb_commandes,
+    COUNT(f.note_client) AS nb_commandes_notees,
+    ROUND(AVG(f.note_client), 2) AS note_moyenne
+
+FROM vendeur_commandes vc
+JOIN dw.dim_vendeur v
+    ON vc.vendeur_key = v.vendeur_key
+JOIN dw.fact_commandes f
+    ON vc.order_id = f.order_id
+
+GROUP BY v.seller_id
+ORDER BY note_moyenne DESC NULLS LAST;
+
+
+-- Q34. Identification des vendeurs a surveiller
+-- Au moins 20 commandes et note moyenne < 3
+
+WITH vendeur_commandes AS (
+    SELECT DISTINCT
+        vendeur_key,
+        order_id
+    FROM dw.fact_ventes
+)
+
+SELECT
+    v.seller_id,
+    COUNT(*) AS nb_commandes,
+    COUNT(f.note_client) AS nb_commandes_notees,
+    ROUND(AVG(f.note_client), 2) AS note_moyenne
+
+FROM vendeur_commandes vc
+JOIN dw.dim_vendeur v
+    ON vc.vendeur_key = v.vendeur_key
+JOIN dw.fact_commandes f
+    ON vc.order_id = f.order_id
+
+GROUP BY v.seller_id
+
+HAVING COUNT(*) >= 20
+    AND AVG(f.note_client) < 3
+
+ORDER BY note_moyenne ASC,
+         nb_commandes DESC;
+
+
+-- Q35. Repartition du chiffre d'affaires
+-- par Etat du vendeur
+
+SELECT
+    g.etat,
+    COUNT(DISTINCT f.vendeur_key) AS nb_vendeurs,
+    COUNT(DISTINCT f.order_id) AS nb_commandes,
+    ROUND(SUM(f.prix), 2) AS chiffre_affaires
+
+FROM dw.fact_ventes f
+JOIN dw.dim_geographie g
+    ON f.geographie_vendeur_key = g.geographie_key
+
+WHERE g.etat <> 'ZZ'
+
+GROUP BY g.etat
+ORDER BY chiffre_affaires DESC;
+
+
+-- Q36. Part du chiffre d'affaires par vendeur
+
+SELECT
+    v.seller_id,
+    ROUND(SUM(f.prix), 2) AS chiffre_affaires,
+
+    ROUND(
+        100.0 * SUM(f.prix) /
+        NULLIF(SUM(SUM(f.prix)) OVER (), 0),
+        2
+    ) AS part_ca_pct
+
+FROM dw.fact_ventes f
+JOIN dw.dim_vendeur v
+    ON f.vendeur_key = v.vendeur_key
+
+GROUP BY v.seller_id
+ORDER BY chiffre_affaires DESC;
+
