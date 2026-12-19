@@ -308,3 +308,195 @@ JOIN dw.dim_statut s
 WHERE s.order_status = 'delivered'
     AND f.retard_livraison IS NULL;
 
+
+-- =====================================================
+-- Axe 3 : Satisfaction client
+-- =====================================================
+
+
+-- Q20. Note moyenne globale
+
+SELECT
+    COUNT(note_client) AS nb_commandes_notees,
+    ROUND(AVG(note_client), 2) AS note_moyenne
+FROM dw.fact_commandes
+WHERE note_client IS NOT NULL;
+
+
+-- Q21. Distribution des notes
+
+SELECT
+    note_client,
+    COUNT(*) AS nb_commandes,
+    ROUND(
+        100.0 * COUNT(*) /
+        NULLIF(SUM(COUNT(*)) OVER (), 0),
+        2
+    ) AS pourcentage
+FROM dw.fact_commandes
+WHERE note_client IS NOT NULL
+GROUP BY note_client
+ORDER BY note_client;
+
+
+-- Q22. Nombre de commandes mecontentes
+
+SELECT
+    COUNT(*) AS nb_commandes_mecontentes
+FROM dw.fact_commandes
+WHERE note_client <= 2;
+
+
+-- Q23. Taux de mecontentement
+
+SELECT
+    COUNT(note_client) AS nb_commandes_notees,
+
+    COUNT(*) FILTER (
+        WHERE note_client <= 2
+    ) AS nb_commandes_mecontentes,
+
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE note_client <= 2
+        ) / NULLIF(COUNT(note_client), 0),
+        2
+    ) AS taux_mecontentement_pct
+
+FROM dw.fact_commandes;
+
+
+-- Q24. Satisfaction avec et sans retard
+
+SELECT
+    CASE
+        WHEN f.retard_livraison > 0
+            THEN 'Avec retard'
+        ELSE 'Sans retard'
+    END AS type_livraison,
+
+    COUNT(*) AS nb_commandes_notees,
+    ROUND(AVG(f.note_client), 2) AS note_moyenne
+
+FROM dw.fact_commandes f
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+
+WHERE s.order_status = 'delivered'
+    AND f.note_client IS NOT NULL
+    AND f.retard_livraison IS NOT NULL
+
+GROUP BY 1
+ORDER BY 1;
+
+
+-- Q25. Satisfaction selon les tranches de retard
+
+WITH tranches AS (
+    SELECT
+        f.note_client,
+
+        CASE
+            WHEN f.retard_livraison <= 0 THEN 1
+            WHEN f.retard_livraison <= 3 THEN 2
+            WHEN f.retard_livraison <= 7 THEN 3
+            ELSE 4
+        END AS tranche
+
+    FROM dw.fact_commandes f
+    JOIN dw.dim_statut s
+        ON f.statut_key = s.statut_key
+
+    WHERE s.order_status = 'delivered'
+        AND f.note_client IS NOT NULL
+        AND f.retard_livraison IS NOT NULL
+)
+
+SELECT
+    CASE tranche
+        WHEN 1 THEN '0 jour'
+        WHEN 2 THEN '1 a 3 jours'
+        WHEN 3 THEN '4 a 7 jours'
+        WHEN 4 THEN 'Plus de 7 jours'
+    END AS tranche_retard,
+
+    COUNT(*) AS nb_commandes_notees,
+
+    ROUND(AVG(note_client), 2) AS note_moyenne,
+
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE note_client <= 2
+        ) / NULLIF(COUNT(*), 0),
+        2
+    ) AS taux_mecontentement_pct
+
+FROM tranches
+GROUP BY tranche
+ORDER BY tranche;
+
+
+-- Q26. Satisfaction par Etat du client
+
+SELECT
+    g.etat,
+    COUNT(*) AS nb_commandes_notees,
+    ROUND(AVG(f.note_client), 2) AS note_moyenne
+
+FROM dw.fact_commandes f
+JOIN dw.dim_geographie g
+    ON f.geographie_client_key = g.geographie_key
+
+WHERE f.note_client IS NOT NULL
+    AND g.etat <> 'ZZ'
+
+GROUP BY g.etat
+ORDER BY note_moyenne ASC, g.etat;
+
+
+-- Q27. Satisfaction par categorie de produit
+-- Deduplication des commandes par categorie
+
+WITH commandes_categories AS (
+    SELECT DISTINCT
+        f.order_id,
+        p.categorie_anglais
+
+    FROM dw.fact_ventes f
+    JOIN dw.dim_produit p
+        ON f.produit_key = p.produit_key
+)
+
+SELECT
+    c.categorie_anglais,
+    COUNT(*) AS nb_commandes_notees,
+    ROUND(AVG(f.note_client), 2) AS note_moyenne
+
+FROM commandes_categories c
+JOIN dw.fact_commandes f
+    ON c.order_id = f.order_id
+
+WHERE f.note_client IS NOT NULL
+
+GROUP BY c.categorie_anglais
+ORDER BY note_moyenne ASC,
+         c.categorie_anglais;
+
+
+-- Q28. Evolution mensuelle de la satisfaction
+
+SELECT
+    d.annee_mois,
+    COUNT(*) AS nb_commandes_notees,
+    ROUND(AVG(f.note_client), 2) AS note_moyenne
+
+FROM dw.fact_commandes f
+JOIN dw.dim_date d
+    ON f.date_achat_key = d.date_key
+
+WHERE f.note_client IS NOT NULL
+    AND d.date_complete IS NOT NULL
+
+GROUP BY d.annee_mois
+ORDER BY d.annee_mois;
+
