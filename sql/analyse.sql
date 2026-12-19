@@ -164,3 +164,147 @@ JOIN dw.dim_date d
     ON f.date_achat_key = d.date_key
 GROUP BY ROLLUP(d.annee, d.mois)
 ORDER BY d.annee, d.mois;
+
+
+-- =====================================================
+-- Axe 2 : Performance logistique
+-- =====================================================
+
+
+-- Q12. Nombre de commandes livrees
+
+SELECT
+    COUNT(*) AS nb_commandes_livrees
+FROM dw.fact_commandes f
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+WHERE s.order_status = 'delivered';
+
+
+-- Q13. Delai moyen de livraison
+
+SELECT
+    ROUND(AVG(f.delai_livraison), 2)
+        AS delai_moyen_jours
+FROM dw.fact_commandes f
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+WHERE s.order_status = 'delivered'
+    AND f.delai_livraison IS NOT NULL;
+
+
+-- Q14. Nombre de commandes en retard
+
+SELECT
+    COUNT(*) AS nb_commandes_en_retard
+FROM dw.fact_commandes f
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+WHERE s.order_status = 'delivered'
+    AND f.retard_livraison > 0;
+
+
+-- Q15. Taux de retard
+
+SELECT
+    COUNT(*) AS nb_livraisons_evaluables,
+
+    COUNT(*) FILTER (
+        WHERE f.retard_livraison > 0
+    ) AS nb_retards,
+
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE f.retard_livraison > 0
+        ) / NULLIF(COUNT(*), 0),
+        2
+    ) AS taux_retard_pct
+
+FROM dw.fact_commandes f
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+WHERE s.order_status = 'delivered'
+    AND f.retard_livraison IS NOT NULL;
+
+
+-- Q16. Les 5 Etats les moins bien servis
+-- Classement selon le taux de retard
+
+SELECT
+    g.etat,
+
+    COUNT(*) AS nb_livraisons_evaluables,
+
+    ROUND(AVG(f.delai_livraison), 2)
+        AS delai_moyen_jours,
+
+    COUNT(*) FILTER (
+        WHERE f.retard_livraison > 0
+    ) AS nb_retards,
+
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE f.retard_livraison > 0
+        ) / NULLIF(COUNT(*), 0),
+        2
+    ) AS taux_retard_pct
+
+FROM dw.fact_commandes f
+JOIN dw.dim_geographie g
+    ON f.geographie_client_key = g.geographie_key
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+
+WHERE s.order_status = 'delivered'
+    AND f.retard_livraison IS NOT NULL
+    AND g.etat <> 'ZZ'
+
+GROUP BY g.etat
+
+ORDER BY taux_retard_pct DESC,
+         nb_livraisons_evaluables DESC,
+         g.etat
+
+LIMIT 5;
+
+
+-- Q17. Evolution mensuelle du delai de livraison
+
+SELECT
+    d.annee_mois,
+    COUNT(*) AS nb_commandes,
+    ROUND(AVG(f.delai_livraison), 2)
+        AS delai_moyen_jours
+
+FROM dw.fact_commandes f
+JOIN dw.dim_date d
+    ON f.date_achat_key = d.date_key
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+
+WHERE s.order_status = 'delivered'
+    AND f.delai_livraison IS NOT NULL
+    AND d.date_complete IS NOT NULL
+
+GROUP BY d.annee_mois
+ORDER BY d.annee_mois;
+
+
+-- Q18. Total des frais de livraison
+
+SELECT
+    ROUND(SUM(frais_port), 2)
+        AS total_frais_livraison
+FROM dw.fact_ventes;
+
+
+-- Q19. Livraisons non evaluables
+
+SELECT
+    COUNT(*) AS nb_livraisons_non_evaluables
+FROM dw.fact_commandes f
+JOIN dw.dim_statut s
+    ON f.statut_key = s.statut_key
+WHERE s.order_status = 'delivered'
+    AND f.retard_livraison IS NULL;
+
