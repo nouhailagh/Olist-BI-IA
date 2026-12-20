@@ -1,78 +1,395 @@
-
 # Olist — Business Intelligence & IA
 
-## Présentation
+## 1. Présentation
 
 Projet académique d'informatique décisionnelle.
-ENSA de Tétouan — Année universitaire 2026-2027.
 
-Le projet consiste à exploiter les données historiques
-de la marketplace Olist afin d'améliorer la prise
-de décision et d'anticiper le mécontentement des clients.
+**ENSA de Tétouan — Année universitaire 2026-2027**
 
-## Objectifs
+Le projet consiste à exploiter les données historiques de la marketplace Olist afin d'améliorer la prise de décision, d'analyser les performances commerciales et logistiques et d'anticiper le mécontentement des clients.
+
+Il combine trois domaines complémentaires : Data Engineering, Business Intelligence et Machine Learning.
+
+## 2. Objectifs
 
 - Concevoir un Data Warehouse.
 - Automatiser l'acquisition des données.
 - Mettre en place un pipeline ETL.
+- Garantir la qualité et la cohérence des données.
 - Analyser les ventes et les performances logistiques.
 - Étudier la satisfaction des clients.
 - Évaluer les performances des vendeurs.
 - Construire des dashboards Power BI.
 - Prédire le mécontentement des clients.
 
-## Source des données
+## 3. Organisation de l'équipe
 
-Brazilian E-Commerce Public Dataset by Olist
+| Membre | Responsabilité | Branche Git |
+|---|---|---|
+| Insaf | Data Engineering | data-engineering |
+| Sara | Business Intelligence | bi-analytics |
+| Nouhaila | Machine Learning | machine-learning |
+
+## 4. Source des données
+
+**Brazilian E-Commerce Public Dataset by Olist**
 
 https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
 
-## Technologies prévues
+Le dataset contient des informations relatives aux commandes, clients, produits, vendeurs, paiements, avis clients et localisations géographiques.
 
-- Python et Pandas
-- API Kaggle
-- PostgreSQL et pgAdmin
-- SQL
-- Draw.io
-- Power BI et DAX
-- Jupyter Notebook
-- Scikit-learn
-- Git et GitHub
+| Données sources | Nombre de lignes |
+|---|---:|
+| Clients | 99 441 |
+| Commandes | 99 441 |
+| Articles de commandes | 112 650 |
+| Paiements | 103 886 |
+| Avis clients | 99 224 |
+| Produits | 32 951 |
+| Vendeurs | 3 095 |
+| Traductions des catégories | 71 |
+| Géolocalisations | 1 000 163 |
+| **Total** | **1 550 922** |
 
-## Architecture prévisionnelle
+## 5. Technologies
 
-Kaggle → Python → PostgreSQL (SRC → STAGING → DW)
-→ SQL / Power BI / Machine Learning
-
-## Structure du projet
-
-| Dossier | Description |
+| Domaine | Technologies |
 |---|---|
-| data/raw | Données brutes |
-| data/processed | Données transformées |
+| Acquisition | Python, Kaggle, KaggleHub |
+| Data Engineering | Python, SQL, Psycopg2 |
+| Base de données | PostgreSQL, pgAdmin |
+| Manipulation des données | Pandas, NumPy |
+| Modélisation | Draw.io |
+| Business Intelligence | Power BI, DAX |
+| Machine Learning | Scikit-learn, Joblib |
+| Visualisation | Matplotlib, Seaborn |
+| Exploration | Jupyter Notebook |
+| Collaboration | Git, GitHub |
+| Développement | VS Code |
+
+## 6. Architecture globale
+
+    Kaggle — Dataset Olist
+              |
+              v
+       Acquisition Python
+              |
+              v
+    PostgreSQL — Base olist_bi
+              |
+              v
+       SRC — Données brutes
+              |
+              v
+       Contrôles qualité
+              |
+              v
+       STAGING — Transformation
+              |
+              v
+       DW — Data Warehouse
+              |
+       +------+------+
+       |             |
+       v             v
+    Power BI    Machine Learning
+
+L'architecture repose sur trois couches de données :
+
+- **src :** conservation des données brutes.
+- **staging :** nettoyage, agrégation et transformation.
+- **dw :** stockage des dimensions et des faits pour les analyses décisionnelles.
+
+## 7. Modélisation du Data Warehouse
+
+Le Data Warehouse repose sur un modèle dimensionnel comportant six dimensions et deux tables de faits.
+
+### Dimensions
+
+- dim_date
+- dim_client
+- dim_produit
+- dim_vendeur
+- dim_geographie
+- dim_statut
+
+### Tables de faits
+
+| Table | Grain | Nombre de lignes |
+|---|---|---:|
+| fact_ventes | Une ligne par article de commande | 112 650 |
+| fact_commandes | Une ligne par commande | 99 441 |
+
+Les dimensions date et géographie sont utilisées selon plusieurs rôles afin de faciliter les analyses temporelles et géographiques.
+
+Les documents de modélisation sont disponibles dans le dossier `modeling`.
+
+## 8. Structure du projet
+
+| Dossier ou fichier | Description |
+|---|---|
+| data/raw | Données brutes locales |
+| data/processed | Données transformées locales |
 | notebooks | Exploration et Machine Learning |
 | scripts | Scripts Python et automatisation |
-| sql | Création, qualité, ETL et analyses |
+| sql | Création, qualité, transformation et ETL |
 | modeling | Modélisation décisionnelle |
 | dashboard | Tableaux de bord Power BI |
 | tests | Tests et validation |
+| doc | Documentation technique Data Engineering |
 | documentation | Rapport et présentation |
+| .env.example | Modèle de configuration |
+| .gitignore | Règles d'exclusion Git |
+| requirements.txt | Dépendances Python |
+| README.md | Documentation principale |
 
-## Organisation Git
+## 9. Installation et configuration
 
-- main : version stable.
-- develop : intégration du travail collectif.
-- data-engineering : acquisition, modélisation et ETL.
-- bi-analytics : analyses SQL et Power BI.
-- machine-learning : modèles prédictifs.
+### 9.1. Prérequis
 
-## Sécurité
+- Python 3.
+- PostgreSQL.
+- Git.
+- Un environnement de développement Python.
+- Une connexion Internet pour le téléchargement initial du dataset.
 
-Les identifiants, les fichiers .env, les données brutes
-et les fichiers temporaires ne sont pas versionnés.
+Power BI Desktop est nécessaire pour les travaux de Business Intelligence.
 
-## État du projet
+### 9.2. Création de l'environnement virtuel
 
-En cours de développement.
+Depuis la racine du projet, sous Windows PowerShell :
 
-Ce README sera enrichi progressivement.
+    python -m venv .venv
+
+### 9.3. Installation des dépendances
+
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+### 9.4. Création de la base PostgreSQL
+
+Créer une base de données nommée `olist_bi` depuis pgAdmin ou PostgreSQL.
+
+Les schémas et les tables seront créés automatiquement lors de l'exécution du pipeline.
+
+### 9.5. Configuration des variables d'environnement
+
+Copier le fichier `.env.example` vers `.env` :
+
+    Copy-Item .env.example .env
+
+Cette commande est destinée à une première installation, lorsque le fichier `.env` n'existe pas encore.
+
+Renseigner ensuite les paramètres de connexion dans `.env` :
+
+    DB_HOST=localhost
+    DB_PORT=5432
+    DB_NAME=olist_bi
+    DB_USER=postgres
+    DB_PASSWORD=VOTRE_MOT_DE_PASSE
+    KAGGLE_DATASET=olistbr/brazilian-ecommerce
+    RAW_DATA_DIR=data/raw
+    PROCESSED_DATA_DIR=data/processed
+
+Adapter les paramètres à la configuration PostgreSQL locale.
+
+Ne jamais publier le fichier `.env` sur GitHub.
+
+## 10. Exécution du pipeline ETL
+
+Depuis la racine du projet :
+
+    .\.venv\Scripts\python.exe scripts/run_pipeline.py
+
+Le pipeline exécute automatiquement les étapes suivantes :
+
+| Étape | Fichier | Description |
+|---|---|---|
+| 1 | sql/creation.sql | Création des schémas et tables sources |
+| 2 | scripts/import_postgres.py | Acquisition et importation des données |
+| 3 | sql/qualite.sql | Contrôles qualité |
+| 4 | sql/staging.sql | Nettoyage et transformation |
+| 5 | sql/datawarehouse.sql | Création du Data Warehouse |
+| 6 | sql/etl.sql | Chargement des dimensions et des faits |
+| 7 | tests/validation.sql | Validation automatique |
+
+Le pipeline effectue un rechargement complet des données. Il doit être exécuté sur une base dédiée au projet.
+
+
+> **Attention :** apres integration du Machine Learning,
+> ne pas relancer directement le pipeline ETL.
+> Les vues ML et la table des predictions introduisent
+> des dependances PostgreSQL.
+> Sauvegarder les predictions avant toute reconstruction
+> et consulter la documentation ML.
+> La procedure de reconstruction complete reste a valider.
+
+## 11. Résultats Data Engineering
+
+Dernière exécution validée : **20 décembre 2026**.
+
+| Indicateur | Résultat |
+|---|---|
+| Lignes sources importées | 1 550 922 |
+| Tables sources | 9 |
+| Schémas PostgreSQL | 3 |
+| Dimensions | 6 |
+| Lignes fact_ventes | 112 650 |
+| Lignes fact_commandes | 99 441 |
+| Étapes du pipeline réussies | 7/7 |
+| Tests automatiques | Validés |
+| Durée d'exécution locale | 52,22 secondes |
+| Statut du pipeline | Succès |
+
+La durée correspond à une exécution locale avec le dataset déjà disponible dans le cache KaggleHub.
+
+## 12. Business Intelligence
+
+La partie BI exploite le Data Warehouse PostgreSQL
+pour construire des tableaux de bord interactifs.
+
+Axes d'analyse :
+- Chiffre d'affaires et ventes.
+- Performance des produits et des vendeurs.
+- Repartition geographique des ventes.
+- Delais et retards de livraison.
+- Satisfaction des clients.
+
+Livrables :
+- [Dashboard Power BI](dashboard/Olist_Dashboard.pbix)
+- [Analyses SQL](sql/analyse.sql)
+- [Documentation BI](documentation/Documentation_BI.md)
+- [Mesures DAX](documentation/Mesures_DAX.md)
+- [Validation BI](documentation/Validation_BI.md)
+
+Le dashboard est integre au projet.
+Sa validation fonctionnelle apres fusion reste a confirmer.
+
+## 13. Machine Learning
+
+Objectif : predire le risque de mecontentement
+des clients des la livraison, avant leur avis.
+
+Classification binaire :
+- Score client de 1 ou 2 : mecontentement.
+- Score client de 3 a 5 : non-mecontentement.
+
+### Methodologie
+
+- 8 variables explicatives.
+- Separation chronologique des donnees.
+- Prevention des fuites de donnees.
+- Pretraitement avec Scikit-learn.
+- Optimisation des hyperparametres.
+- Comparaison Decision Tree et Random Forest.
+
+### Resultats
+
+| Indicateur | Nombre |
+|---|---:|
+| Commandes exploitables | 90 872 |
+| Entrainement | 71 865 |
+| Test | 18 175 |
+| Exclusions temporelles | 832 |
+| Commandes scorees | 96 282 |
+| Alertes de mecontentement | 22 343 |
+
+### Performances sur le jeu de test
+
+| Metrique | Decision Tree | Random Forest |
+|---|---:|---:|
+| Accuracy | 83,90 % | 81,89 % |
+| Precision | 20,91 % | 19,10 % |
+| Recall | 31,47 % | 34,29 % |
+| F1-score | 25,13 % | 24,54 % |
+| ROC-AUC | 0,6251 | 0,6367 |
+
+Le Decision Tree est retenu selon le F1-score
+de validation et sa simplicite.
+
+Les performances restent modestes.
+Les scores ne sont pas des probabilites calibrees.
+
+### Integration PostgreSQL
+
+- `dw.vue_apprentissage`
+- `dw.vue_scoring`
+- `dw.score_mecontentement`
+- `dw.vue_evaluation_ml`
+
+Les predictions sont disponibles dans PostgreSQL
+pour une exploitation decisionnelle.
+
+### Reproduction
+
+Creer la vue avec `modeling/vue_apprentissage.sql`,
+puis executer les notebooks dans cet ordre :
+
+1. `01_preprocessing_ml.ipynb`
+2. `02_decision_tree.ipynb`
+3. `03_random_forest.ipynb`
+4. `04_evaluation_finale.ipynb`
+
+Consulter la [documentation ML](documentation/Documentation_ML.md)
+pour les instructions detaillees.
+
+## 14. Documentation
+
+### Data Engineering
+
+- [Documentation technique](doc/data_engineering.md)
+- [Rapport qualite](doc/rapport_qualite.md)
+- [Modelisation decisionnelle](modeling/)
+
+### Business Intelligence
+
+- [Documentation BI](documentation/Documentation_BI.md)
+- [Mesures DAX](documentation/Mesures_DAX.md)
+- [Validation BI](documentation/Validation_BI.md)
+
+### Machine Learning
+
+- [Documentation ML](documentation/Documentation_ML.md)
+- [Definition des variables](modeling/definition_variables_ml.md)
+- [Notebooks](notebooks/)
+
+## 15. Organisation Git
+
+| Branche | Rôle |
+|---|---|
+| main | Version stable |
+| develop | Intégration du travail collectif |
+| data-engineering | Acquisition, modélisation et ETL |
+| bi-analytics | Analyses SQL et Power BI |
+| machine-learning | Modèles prédictifs |
+
+Chaque membre travaille sur sa branche avant l'intégration des contributions dans la branche develop.
+
+## 16. Sécurité et bonnes pratiques
+
+- Ne pas versionner les identifiants de connexion.
+- Ne pas publier le fichier `.env`.
+- Ne pas versionner l'environnement virtuel `.venv`.
+- Ne pas publier les données brutes et les fichiers temporaires.
+- Utiliser une base PostgreSQL dédiée au projet.
+- Contrôler l'espace disque disponible avant les chargements.
+- Vérifier les résultats des tests avant l'intégration du code.
+
+## 17. Etat du projet
+
+| Composant | Etat |
+|---|---|
+| Exploration des donnees | Realisee |
+| Modelisation dimensionnelle | Realisee |
+| Acquisition des donnees | Realisee |
+| Controles qualite | Realises |
+| Pipeline ETL | Valide individuellement |
+| Data Warehouse | Realise |
+| Business Intelligence | Livrables integres |
+| Machine Learning | Realise et valide |
+| Predictions PostgreSQL | 96 282 |
+| Fusion des trois branches | Realisee |
+| Validation des comptages PostgreSQL | Realisee |
+| Reconstruction complete ETL + ML | A valider |
+| Validation fonctionnelle Power BI apres fusion | A confirmer |
+
+Les trois composantes sont reunies dans la branche develop.
