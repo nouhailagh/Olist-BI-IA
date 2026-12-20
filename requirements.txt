@@ -1,7 +1,11 @@
+# ==================================================
+# PROJET OLIST BI & IA
+# DEPENDANCES PYTHON
+# ==================================================
 
 # Data acquisition
 kaggle
-kagglehub
+kagglehub==1.0.3
 
 # Data manipulation
 pandas
@@ -14,6 +18,7 @@ seaborn
 # Database connectivity
 sqlalchemy
 psycopg[binary]
+psycopg2-binary==2.9.13
 
 # Machine Learning
 scikit-learn
@@ -24,6 +29,4 @@ jupyter
 ipykernel
 
 # Configuration
-python-dotenv
-psycopg2-binary
-python-dotenv
+python-dotenv==1.2.4
