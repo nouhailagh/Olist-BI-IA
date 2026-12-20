@@ -214,6 +214,15 @@ Le pipeline exécute automatiquement les étapes suivantes :
 
 Le pipeline effectue un rechargement complet des données. Il doit être exécuté sur une base dédiée au projet.
 
+
+> **Attention :** apres integration du Machine Learning,
+> ne pas relancer directement le pipeline ETL.
+> Les vues ML et la table des predictions introduisent
+> des dependances PostgreSQL.
+> Sauvegarder les predictions avant toute reconstruction
+> et consulter la documentation ML.
+> La procedure de reconstruction complete reste a valider.
+
 ## 11. Résultats Data Engineering
 
 Dernière exécution validée : **20 décembre 2026**.
@@ -235,49 +244,113 @@ La durée correspond à une exécution locale avec le dataset déjà disponible 
 
 ## 12. Business Intelligence
 
-La partie Business Intelligence vise à exploiter le Data Warehouse pour construire des tableaux de bord interactifs avec Power BI.
+La partie BI exploite le Data Warehouse PostgreSQL
+pour construire des tableaux de bord interactifs.
 
-Les principaux axes d'analyse sont :
-
-- Évolution du chiffre d'affaires.
-- Analyse des ventes par période.
-- Performance des catégories de produits.
-- Performance des vendeurs.
-- Répartition géographique des ventes.
-- Délais et retards de livraison.
+Axes d'analyse :
+- Chiffre d'affaires et ventes.
+- Performance des produits et des vendeurs.
+- Repartition geographique des ventes.
+- Delais et retards de livraison.
 - Satisfaction des clients.
+
+Livrables :
+- [Dashboard Power BI](dashboard/Olist_Dashboard.pbix)
+- [Analyses SQL](sql/analyse.sql)
+- [Documentation BI](documentation/Documentation_BI.md)
+- [Mesures DAX](documentation/Mesures_DAX.md)
+- [Validation BI](documentation/Validation_BI.md)
+
+Le dashboard est integre au projet.
+Sa validation fonctionnelle apres fusion reste a confirmer.
 
 ## 13. Machine Learning
 
-La partie Machine Learning vise à prédire le mécontentement des clients à partir des données historiques.
+Objectif : predire le risque de mecontentement
+des clients des la livraison, avant leur avis.
 
-La variable cible `is_dissatisfied` est définie à partir du score des avis clients :
+Classification binaire :
+- Score client de 1 ou 2 : mecontentement.
+- Score client de 3 a 5 : non-mecontentement.
 
-- Score inférieur ou égal à 2 : client mécontent.
-- Score supérieur à 2 : client non mécontent.
+### Methodologie
 
-Les commandes sans score exploitable ne disposent pas d'une cible connue.
+- 8 variables explicatives.
+- Separation chronologique des donnees.
+- Prevention des fuites de donnees.
+- Pretraitement avec Scikit-learn.
+- Optimisation des hyperparametres.
+- Comparaison Decision Tree et Random Forest.
 
-L'approche prévue comprend :
+### Resultats
 
-- Sélection et préparation des variables explicatives.
-- Sélection des commandes livrées.
-- Analyse exploratoire.
-- Séparation chronologique des données.
-- Prévention des fuites de données.
-- Entraînement des modèles de classification.
-- Évaluation des performances.
-- Intégration des résultats prédictifs dans PostgreSQL.
+| Indicateur | Nombre |
+|---|---:|
+| Commandes exploitables | 90 872 |
+| Entrainement | 71 865 |
+| Test | 18 175 |
+| Exclusions temporelles | 832 |
+| Commandes scorees | 96 282 |
+| Alertes de mecontentement | 22 343 |
+
+### Performances sur le jeu de test
+
+| Metrique | Decision Tree | Random Forest |
+|---|---:|---:|
+| Accuracy | 83,90 % | 81,89 % |
+| Precision | 20,91 % | 19,10 % |
+| Recall | 31,47 % | 34,29 % |
+| F1-score | 25,13 % | 24,54 % |
+| ROC-AUC | 0,6251 | 0,6367 |
+
+Le Decision Tree est retenu selon le F1-score
+de validation et sa simplicite.
+
+Les performances restent modestes.
+Les scores ne sont pas des probabilites calibrees.
+
+### Integration PostgreSQL
+
+- `dw.vue_apprentissage`
+- `dw.vue_scoring`
+- `dw.score_mecontentement`
+- `dw.vue_evaluation_ml`
+
+Les predictions sont disponibles dans PostgreSQL
+pour une exploitation decisionnelle.
+
+### Reproduction
+
+Creer la vue avec `modeling/vue_apprentissage.sql`,
+puis executer les notebooks dans cet ordre :
+
+1. `01_preprocessing_ml.ipynb`
+2. `02_decision_tree.ipynb`
+3. `03_random_forest.ipynb`
+4. `04_evaluation_finale.ipynb`
+
+Consulter la [documentation ML](documentation/Documentation_ML.md)
+pour les instructions detaillees.
 
 ## 14. Documentation
 
-La documentation Data Engineering est disponible dans les fichiers suivants :
+### Data Engineering
 
 - [Documentation technique](doc/data_engineering.md)
-- [Rapport de qualité des données](doc/rapport_qualite.md)
-- [Modélisation décisionnelle](modeling/)
+- [Rapport qualite](doc/rapport_qualite.md)
+- [Modelisation decisionnelle](modeling/)
 
-Le dossier `documentation` est destiné au rapport académique et à la présentation du projet.
+### Business Intelligence
+
+- [Documentation BI](documentation/Documentation_BI.md)
+- [Mesures DAX](documentation/Mesures_DAX.md)
+- [Validation BI](documentation/Validation_BI.md)
+
+### Machine Learning
+
+- [Documentation ML](documentation/Documentation_ML.md)
+- [Definition des variables](modeling/definition_variables_ml.md)
+- [Notebooks](notebooks/)
 
 ## 15. Organisation Git
 
@@ -301,23 +374,22 @@ Chaque membre travaille sur sa branche avant l'intégration des contributions da
 - Contrôler l'espace disque disponible avant les chargements.
 - Vérifier les résultats des tests avant l'intégration du code.
 
-## 17. État du projet
+## 17. Etat du projet
 
-| Composant | État |
+| Composant | Etat |
 |---|---|
-| Exploration des données | Réalisée |
-| Modélisation dimensionnelle | Réalisée |
-| Acquisition des données | Réalisée |
-| Contrôles qualité | Réalisés |
-| Nettoyage et transformation | Réalisés |
-| Data Warehouse | Réalisé |
-| Pipeline ETL automatisé | Validé |
-| Tests automatiques | Validés |
-| Documentation Data Engineering | Rédigée |
-| Business Intelligence | À compléter par la responsable BI |
-| Machine Learning | À compléter par la responsable ML |
-| Intégration globale | À réaliser |
+| Exploration des donnees | Realisee |
+| Modelisation dimensionnelle | Realisee |
+| Acquisition des donnees | Realisee |
+| Controles qualite | Realises |
+| Pipeline ETL | Valide individuellement |
+| Data Warehouse | Realise |
+| Business Intelligence | Livrables integres |
+| Machine Learning | Realise et valide |
+| Predictions PostgreSQL | 96 282 |
+| Fusion des trois branches | Realisee |
+| Validation des comptages PostgreSQL | Realisee |
+| Reconstruction complete ETL + ML | A valider |
+| Validation fonctionnelle Power BI apres fusion | A confirmer |
 
-Le projet reste en cours de développement collectif.
-
-Ce README sera enrichi progressivement avec les résultats des analyses décisionnelles et des modèles prédictifs.
+Les trois composantes sont reunies dans la branche develop.
