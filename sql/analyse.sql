@@ -681,4 +681,3 @@ JOIN dw.dim_vendeur v
 
 GROUP BY v.seller_id
 ORDER BY chiffre_affaires DESC;
-

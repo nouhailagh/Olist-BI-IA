@@ -359,4 +359,3 @@ UNION ALL
 
 SELECT 'reviews', COUNT(*)
 FROM staging.reviews;
-
