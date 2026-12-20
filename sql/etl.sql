@@ -6,7 +6,7 @@
 -- DESTINATION : dw
 -- ==================================================
 
-BEGIN;
+
 
 -- ==================================================
 -- 0. INITIALISATION DU CHARGEMENT
@@ -433,5 +433,3 @@ BEGIN
         RAISE EXCEPTION 'Montant des paiements incorrect';
     END IF;
 END $$;
-
-COMMIT;
