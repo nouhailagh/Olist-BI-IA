@@ -55,14 +55,14 @@ FROM dw.fact_ventes;
 -- Q6. Evolution mensuelle du chiffre d'affaires
 
 SELECT
-    d.annee_mois,
+    TO_CHAR(d.date_complete, 'YYYY-MM') AS annee_mois,
     ROUND(SUM(f.prix), 2) AS chiffre_affaires
 FROM dw.fact_ventes f
 JOIN dw.dim_date d
     ON f.date_achat_key = d.date_key
 WHERE d.date_complete IS NOT NULL
-GROUP BY d.annee_mois
-ORDER BY d.annee_mois;
+GROUP BY TO_CHAR(d.date_complete, 'YYYY-MM')
+ORDER BY annee_mois;
 
 
 -- Q7. Croissance mensuelle avec LAG
@@ -184,14 +184,16 @@ WHERE s.order_status = 'delivered';
 -- Q13. Delai moyen de livraison
 
 SELECT
-    ROUND(AVG(f.delai_livraison), 2)
+    ROUND(AVG(f.delivery_days), 2)
         AS delai_moyen_jours
 FROM dw.fact_commandes f
 JOIN dw.dim_statut s
     ON f.statut_key = s.statut_key
 WHERE s.order_status = 'delivered'
-    AND f.delai_livraison IS NOT NULL;
+    AND f.delivery_days IS NOT NULL;
 
+
+-- Q14. Nombre de commandes en retard
 
 -- Q14. Nombre de commandes en retard
 
@@ -201,7 +203,7 @@ FROM dw.fact_commandes f
 JOIN dw.dim_statut s
     ON f.statut_key = s.statut_key
 WHERE s.order_status = 'delivered'
-    AND f.retard_livraison > 0;
+    AND f.delay_days > 0;
 
 
 -- Q15. Taux de retard
@@ -210,12 +212,12 @@ SELECT
     COUNT(*) AS nb_livraisons_evaluables,
 
     COUNT(*) FILTER (
-        WHERE f.retard_livraison > 0
+        WHERE f.delay_days > 0
     ) AS nb_retards,
 
     ROUND(
         100.0 * COUNT(*) FILTER (
-            WHERE f.retard_livraison > 0
+            WHERE f.delay_days > 0
         ) / NULLIF(COUNT(*), 0),
         2
     ) AS taux_retard_pct
@@ -224,7 +226,7 @@ FROM dw.fact_commandes f
 JOIN dw.dim_statut s
     ON f.statut_key = s.statut_key
 WHERE s.order_status = 'delivered'
-    AND f.retard_livraison IS NOT NULL;
+    AND f.delay_days IS NOT NULL;
 
 
 -- Q16. Les 5 Etats les moins bien servis
@@ -235,16 +237,16 @@ SELECT
 
     COUNT(*) AS nb_livraisons_evaluables,
 
-    ROUND(AVG(f.delai_livraison), 2)
+    ROUND(AVG(f.delivery_days), 2)
         AS delai_moyen_jours,
 
     COUNT(*) FILTER (
-        WHERE f.retard_livraison > 0
+        WHERE f.delay_days > 0
     ) AS nb_retards,
 
     ROUND(
         100.0 * COUNT(*) FILTER (
-            WHERE f.retard_livraison > 0
+            WHERE f.delay_days > 0
         ) / NULLIF(COUNT(*), 0),
         2
     ) AS taux_retard_pct
@@ -256,7 +258,7 @@ JOIN dw.dim_statut s
     ON f.statut_key = s.statut_key
 
 WHERE s.order_status = 'delivered'
-    AND f.retard_livraison IS NOT NULL
+    AND f.delay_days IS NOT NULL
     AND g.etat <> 'ZZ'
 
 GROUP BY g.etat
@@ -270,10 +272,12 @@ LIMIT 5;
 
 -- Q17. Evolution mensuelle du delai de livraison
 
+-- Q17. Evolution mensuelle du delai de livraison
+
 SELECT
-    d.annee_mois,
+    TO_CHAR(d.date_complete, 'YYYY-MM') AS annee_mois,
     COUNT(*) AS nb_commandes,
-    ROUND(AVG(f.delai_livraison), 2)
+    ROUND(AVG(f.delivery_days), 2)
         AS delai_moyen_jours
 
 FROM dw.fact_commandes f
@@ -283,19 +287,19 @@ JOIN dw.dim_statut s
     ON f.statut_key = s.statut_key
 
 WHERE s.order_status = 'delivered'
-    AND f.delai_livraison IS NOT NULL
+    AND f.delivery_days IS NOT NULL
     AND d.date_complete IS NOT NULL
 
-GROUP BY d.annee_mois
-ORDER BY d.annee_mois;
+GROUP BY TO_CHAR(d.date_complete, 'YYYY-MM')
+ORDER BY annee_mois;
 
 
 -- Q18. Total des frais de livraison
 
 SELECT
-    ROUND(SUM(frais_port), 2)
+    ROUND(SUM(frais_transport), 2)
         AS total_frais_livraison
-FROM dw.fact_ventes;
+FROM dw.fact_commandes;
 
 
 -- Q19. Livraisons non evaluables
@@ -306,7 +310,7 @@ FROM dw.fact_commandes f
 JOIN dw.dim_statut s
     ON f.statut_key = s.statut_key
 WHERE s.order_status = 'delivered'
-    AND f.retard_livraison IS NULL;
+    AND f.delay_days IS NULL;
 
 
 -- =====================================================
@@ -317,16 +321,16 @@ WHERE s.order_status = 'delivered'
 -- Q20. Note moyenne globale
 
 SELECT
-    COUNT(note_client) AS nb_commandes_notees,
-    ROUND(AVG(note_client), 2) AS note_moyenne
+    COUNT(review_score) AS nb_commandes_notees,
+    ROUND(AVG(review_score), 2) AS note_moyenne
 FROM dw.fact_commandes
-WHERE note_client IS NOT NULL;
+WHERE review_score IS NOT NULL;
 
 
 -- Q21. Distribution des notes
 
 SELECT
-    note_client,
+    review_score,
     COUNT(*) AS nb_commandes,
     ROUND(
         100.0 * COUNT(*) /
@@ -334,9 +338,9 @@ SELECT
         2
     ) AS pourcentage
 FROM dw.fact_commandes
-WHERE note_client IS NOT NULL
-GROUP BY note_client
-ORDER BY note_client;
+WHERE review_score IS NOT NULL
+GROUP BY review_score
+ORDER BY review_score;
 
 
 -- Q22. Nombre de commandes mecontentes
@@ -344,22 +348,22 @@ ORDER BY note_client;
 SELECT
     COUNT(*) AS nb_commandes_mecontentes
 FROM dw.fact_commandes
-WHERE note_client <= 2;
+WHERE review_score <= 2;
 
 
 -- Q23. Taux de mecontentement
 
 SELECT
-    COUNT(note_client) AS nb_commandes_notees,
+    COUNT(review_score) AS nb_commandes_notees,
 
     COUNT(*) FILTER (
-        WHERE note_client <= 2
+        WHERE review_score <= 2
     ) AS nb_commandes_mecontentes,
 
     ROUND(
         100.0 * COUNT(*) FILTER (
-            WHERE note_client <= 2
-        ) / NULLIF(COUNT(note_client), 0),
+            WHERE review_score <= 2
+        ) / NULLIF(COUNT(review_score), 0),
         2
     ) AS taux_mecontentement_pct
 
@@ -370,21 +374,21 @@ FROM dw.fact_commandes;
 
 SELECT
     CASE
-        WHEN f.retard_livraison > 0
+        WHEN f.delay_days > 0
             THEN 'Avec retard'
         ELSE 'Sans retard'
     END AS type_livraison,
 
     COUNT(*) AS nb_commandes_notees,
-    ROUND(AVG(f.note_client), 2) AS note_moyenne
+    ROUND(AVG(f.review_score), 2) AS note_moyenne
 
 FROM dw.fact_commandes f
 JOIN dw.dim_statut s
     ON f.statut_key = s.statut_key
 
 WHERE s.order_status = 'delivered'
-    AND f.note_client IS NOT NULL
-    AND f.retard_livraison IS NOT NULL
+    AND f.review_score IS NOT NULL
+    AND f.delay_days IS NOT NULL
 
 GROUP BY 1
 ORDER BY 1;
@@ -394,12 +398,12 @@ ORDER BY 1;
 
 WITH tranches AS (
     SELECT
-        f.note_client,
+        f.review_score,
 
         CASE
-            WHEN f.retard_livraison <= 0 THEN 1
-            WHEN f.retard_livraison <= 3 THEN 2
-            WHEN f.retard_livraison <= 7 THEN 3
+            WHEN f.delay_days <= 0 THEN 1
+            WHEN f.delay_days <= 3 THEN 2
+            WHEN f.delay_days <= 7 THEN 3
             ELSE 4
         END AS tranche
 
@@ -408,8 +412,8 @@ WITH tranches AS (
         ON f.statut_key = s.statut_key
 
     WHERE s.order_status = 'delivered'
-        AND f.note_client IS NOT NULL
-        AND f.retard_livraison IS NOT NULL
+        AND f.review_score IS NOT NULL
+        AND f.delay_days IS NOT NULL
 )
 
 SELECT
@@ -422,11 +426,11 @@ SELECT
 
     COUNT(*) AS nb_commandes_notees,
 
-    ROUND(AVG(note_client), 2) AS note_moyenne,
+    ROUND(AVG(review_score), 2) AS note_moyenne,
 
     ROUND(
         100.0 * COUNT(*) FILTER (
-            WHERE note_client <= 2
+            WHERE review_score <= 2
         ) / NULLIF(COUNT(*), 0),
         2
     ) AS taux_mecontentement_pct
@@ -441,13 +445,13 @@ ORDER BY tranche;
 SELECT
     g.etat,
     COUNT(*) AS nb_commandes_notees,
-    ROUND(AVG(f.note_client), 2) AS note_moyenne
+    ROUND(AVG(f.review_score), 2) AS note_moyenne
 
 FROM dw.fact_commandes f
 JOIN dw.dim_geographie g
     ON f.geographie_client_key = g.geographie_key
 
-WHERE f.note_client IS NOT NULL
+WHERE f.review_score IS NOT NULL
     AND g.etat <> 'ZZ'
 
 GROUP BY g.etat
@@ -470,13 +474,13 @@ WITH commandes_categories AS (
 SELECT
     c.categorie_anglais,
     COUNT(*) AS nb_commandes_notees,
-    ROUND(AVG(f.note_client), 2) AS note_moyenne
+    ROUND(AVG(f.review_score), 2) AS note_moyenne
 
 FROM commandes_categories c
 JOIN dw.fact_commandes f
     ON c.order_id = f.order_id
 
-WHERE f.note_client IS NOT NULL
+WHERE f.review_score IS NOT NULL
 
 GROUP BY c.categorie_anglais
 ORDER BY note_moyenne ASC,
@@ -485,20 +489,22 @@ ORDER BY note_moyenne ASC,
 
 -- Q28. Evolution mensuelle de la satisfaction
 
+-- Q28. Evolution mensuelle de la satisfaction
+
 SELECT
-    d.annee_mois,
+    TO_CHAR(d.date_complete, 'YYYY-MM') AS annee_mois,
     COUNT(*) AS nb_commandes_notees,
-    ROUND(AVG(f.note_client), 2) AS note_moyenne
+    ROUND(AVG(f.review_score), 2) AS note_moyenne
 
 FROM dw.fact_commandes f
 JOIN dw.dim_date d
     ON f.date_achat_key = d.date_key
 
-WHERE f.note_client IS NOT NULL
+WHERE f.review_score IS NOT NULL
     AND d.date_complete IS NOT NULL
 
-GROUP BY d.annee_mois
-ORDER BY d.annee_mois;
+GROUP BY TO_CHAR(d.date_complete, 'YYYY-MM')
+ORDER BY annee_mois;
 
 
 -- =====================================================
@@ -594,8 +600,8 @@ WITH vendeur_commandes AS (
 SELECT
     v.seller_id,
     COUNT(*) AS nb_commandes,
-    COUNT(f.note_client) AS nb_commandes_notees,
-    ROUND(AVG(f.note_client), 2) AS note_moyenne
+    COUNT(f.review_score) AS nb_commandes_notees,
+    ROUND(AVG(f.review_score), 2) AS note_moyenne
 
 FROM vendeur_commandes vc
 JOIN dw.dim_vendeur v
@@ -620,8 +626,8 @@ WITH vendeur_commandes AS (
 SELECT
     v.seller_id,
     COUNT(*) AS nb_commandes,
-    COUNT(f.note_client) AS nb_commandes_notees,
-    ROUND(AVG(f.note_client), 2) AS note_moyenne
+    COUNT(f.review_score) AS nb_commandes_notees,
+    ROUND(AVG(f.review_score), 2) AS note_moyenne
 
 FROM vendeur_commandes vc
 JOIN dw.dim_vendeur v
@@ -632,7 +638,7 @@ JOIN dw.fact_commandes f
 GROUP BY v.seller_id
 
 HAVING COUNT(*) >= 20
-    AND AVG(f.note_client) < 3
+    AND AVG(f.review_score) < 3
 
 ORDER BY note_moyenne ASC,
          nb_commandes DESC;
