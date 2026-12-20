@@ -1,0 +1,6 @@
+﻿Défaut,Nombre,Règle proposée
+Commandes sans livraison,2965,"Conserver, délai NULL"
+Produits sans catégorie,610,Catégorie inconnue
+Commandes avec plusieurs avis,547,"Dernier avis selon date de réponse, départager les égalités"
+"Écart de paiement > 0,01 R$",303,Documenter et contrôler sans modifier les prix
+Commandes non comparables,776,Examiner les sources manquantes
