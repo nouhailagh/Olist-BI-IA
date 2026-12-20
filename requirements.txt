@@ -25,3 +25,5 @@ ipykernel
 
 # Configuration
 python-dotenv
+psycopg2-binary
+python-dotenv
