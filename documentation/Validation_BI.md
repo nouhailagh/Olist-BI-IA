@@ -184,3 +184,183 @@ La validation réalisée confirme la cohérence des principaux indicateurs déci
 Le tableau de bord couvre les quatre axes d'analyse du projet Olist et propose une restitution interactive des performances commerciales, logistiques et opérationnelles.
 
 Les contrôles réalisés constituent une base de confiance pour l'exploitation décisionnelle du tableau de bord, dans les limites du périmètre testé.
+
+## 14. Validation de l'intégration du Machine Learning
+
+Date de validation complémentaire : 23 décembre 2026.
+
+### 14.1. Environnement final de validation
+
+| Composant | Configuration |
+|---|---|
+| Serveur PostgreSQL | localhost:5432 |
+| Base de données finale | olist_bi_final |
+| Schéma | dw |
+| Administration | pgAdmin 4 |
+| Visualisation | Power BI Desktop |
+| Mode de connexion | Import |
+| Modèle ML | Decision Tree |
+| Nombre de pages du dashboard | 7 |
+
+La base finale intègre les données décisionnelles initiales
+ainsi que les résultats du Machine Learning.
+
+### 14.2. Validation des sources ML
+
+| Objet PostgreSQL | Nombre de lignes |
+|---|---:|
+| dw.score_mecontentement | 96 282 |
+| dw.vue_evaluation_ml | 18 175 |
+
+Les deux objets sont importés dans Power BI et associés
+à la table fact_commandes par le champ order_id.
+
+La table de scoring contient les prédictions des commandes
+analysées, tandis que la vue d'évaluation concerne
+uniquement l'ensemble de test.
+
+### 14.3. Validation des indicateurs prédictifs
+
+| Indicateur | PostgreSQL | Power BI | Résultat |
+|---|---:|---:|---|
+| Commandes analysées | 96 282 | 96 282 | Conforme |
+| Commandes avec alerte | 22 343 | 22 343 | Conforme |
+| Commandes sans alerte | 73 939 | 73 939 | Conforme |
+| Taux d'alertes | 23,21 % | 23,21 % | Conforme |
+
+Contrôle de cohérence :
+
+22 343 + 73 939 = 96 282 commandes.
+
+Le taux d'alertes est calculé en divisant le nombre de
+commandes avec alerte par le nombre de commandes analysées.
+
+### 14.4. Validation de la matrice de confusion
+
+| Classe réelle / Classe prédite | Non mécontent | Mécontent |
+|---|---:|---:|
+| Non mécontent | 14 758 | 1 857 |
+| Mécontent | 1 069 | 491 |
+
+| Indicateur | PostgreSQL | Power BI | Résultat |
+|---|---:|---:|---|
+| Vrais négatifs | 14 758 | 14 758 | Conforme |
+| Faux positifs | 1 857 | 1 857 | Conforme |
+| Faux négatifs | 1 069 | 1 069 | Conforme |
+| Vrais positifs | 491 | 491 | Conforme |
+| Total | 18 175 | 18 175 | Conforme |
+
+Les quatre catégories de la matrice de confusion
+correspondent aux résultats de l'évaluation du modèle.
+
+### 14.5. Validation des métriques ML
+
+| Métrique | Référence ML | Power BI | Résultat |
+|---|---:|---:|---|
+| Accuracy | 83,90 % | 83,90 % | Conforme |
+| Précision | 20,91 % | 20,91 % | Conforme |
+| Recall | 31,47 % | 31,47 % | Conforme |
+| F1-score | 25,13 % | 25,13 % | Conforme |
+| ROC AUC | 0,6251 | 0,6251 | Conforme à la référence |
+| Commandes testées | 18 175 | 18 175 | Conforme |
+
+Les métriques Accuracy, Précision, Recall et F1-score
+sont calculées à partir des données d'évaluation.
+
+Le ROC AUC est une valeur fixe issue des résultats
+de la partie Machine Learning. Sa concordance constitue
+un contrôle de restitution et non un recalcul indépendant.
+
+### 14.6. Tests fonctionnels du dashboard final
+
+| Test | Résultat déclaré |
+|---|---|
+| Connexion à la base olist_bi_final | Réussi |
+| Importation des sources ML | Réussi |
+| Affichage des KPI prédictifs | Réussi |
+| Affichage de la répartition des alertes | Réussi |
+| Évolution mensuelle du taux d'alertes | Réussi |
+| Analyse des alertes selon les retards | Réussi |
+| Filtrage par année de l'analyse prédictive | Réussi |
+| Affichage de la matrice de confusion | Réussi |
+| Comparaison graphique des métriques ML | Réussi |
+| Conservation des métriques sur l'ensemble de test | Réussi |
+| Navigation entre les sept pages | Réussi |
+| Actualisation des données | Réussi |
+| Enregistrement du dashboard final | Réussi |
+
+### 14.7. Difficultés rencontrées et solutions
+
+#### Changement de la source PostgreSQL
+
+Problème : la base initiale ne contenait pas les résultats ML.
+
+Solution : restauration de la base finale dans olist_bi_final
+et modification de la source de données Power BI.
+
+#### Affichage abrégé des indicateurs
+
+Problème : Power BI affichait certains nombres de commandes
+en milliers avec le suffixe K.
+
+Solution : utilisation de mesures DAX formatées pour les
+cartes KPI et conservation de mesures numériques pour
+les graphiques nécessitant des calculs.
+
+#### Filtrage des performances ML
+
+Problème : les interactions entre les visuels pouvaient
+modifier le contexte de calcul des métriques.
+
+Solution : suppression du segment temporel de la page
+Performance ML et désactivation des interactions concernées.
+
+### 14.8. Limites de la validation ML
+
+- La conformité entre PostgreSQL et Power BI ne garantit
+  pas la qualité prédictive du modèle.
+- La précision de 20,91 % indique une proportion importante
+  de fausses alertes.
+- Le rappel de 31,47 % indique que de nombreux clients
+  réellement mécontents ne sont pas détectés.
+- Le ROC AUC de 0,6251 traduit une capacité de discrimination
+  modeste.
+- Le déséquilibre des classes limite l'interprétation
+  de l'Accuracy.
+- Un classificateur prédisant systématiquement la classe
+  non mécontent obtiendrait environ 91,42 % d'Accuracy
+  sur cet ensemble de test.
+- Les scores ne constituent pas des probabilités calibrées.
+- Les alertes nécessitent une validation humaine.
+- La valeur fixe du ROC AUC doit être mise à jour
+  en cas de réentraînement du modèle.
+
+## 15. Bilan final de la validation BI et ML
+
+| Contrôle | Résultat |
+|---|---|
+| Requêtes SQL de la validation BI initiale | 36/36 exécutées |
+| KPI BI initialement comparés | 15/15 conformes |
+| KPI prédictifs comparés | 4/4 conformes |
+| Catégories de la matrice de confusion | 4/4 conformes |
+| Indicateurs de performance ML | 6/6 conformes à la référence |
+| Pages du dashboard final | 7/7 réalisées |
+
+Le tableau de bord final comporte sept pages :
+
+1. Vue d'ensemble.
+2. Ventes.
+3. Logistique.
+4. Satisfaction.
+5. Vendeurs.
+6. Analyse prédictive.
+7. Performance ML.
+
+L'intégration du Machine Learning complète les analyses
+descriptives par une analyse prédictive du mécontentement
+client et une restitution des performances du modèle.
+
+Les résultats obtenus permettent de disposer d'un outil
+d'aide à la décision associant Business Intelligence
+et Machine Learning, dans les limites du modèle
+et du périmètre de validation.

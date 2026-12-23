@@ -77,6 +77,43 @@ Cette page permet d'analyser :
 
 Un vendeur est considéré comme étant à surveiller lorsqu'il possède au moins 20 commandes distinctes et une note moyenne strictement inférieure à 3/5.
 
+### 5.6. Analyse prédictive
+
+Cette page exploite les résultats du modèle Machine Learning Decision Tree afin d'identifier les commandes présentant un risque de mécontentement client.
+
+Les principaux indicateurs sont :
+
+- Nombre de commandes analysées.
+- Nombre de commandes avec alerte.
+- Nombre de commandes sans alerte.
+- Taux d'alertes.
+
+Les visualisations proposées sont :
+
+- Répartition des alertes.
+- Évolution mensuelle du taux d'alertes selon la date d'achat.
+- Taux d'alertes selon le statut de livraison.
+- Taux d'alertes par tranche de retard.
+
+Le filtre par année permet d'analyser dynamiquement les prédictions selon la période sélectionnée.
+
+### 5.7. Performance ML
+
+Cette page présente les performances du modèle Decision Tree sur l'ensemble de test.
+
+Les principaux indicateurs sont :
+
+- Accuracy.
+- Précision.
+- Recall.
+- F1-score.
+- ROC AUC.
+- Nombre de commandes testées.
+
+La page comporte également une matrice de confusion, un graphique de comparaison des métriques et une interprétation des performances du modèle.
+
+Contrairement aux autres pages, cette page présente les résultats de référence sur l'ensemble de test complet, sans filtre temporel.
+
 ## 6. Principaux résultats
 
 | Indicateur | Valeur |
@@ -113,11 +150,13 @@ Un vendeur est considéré comme étant à surveiller lorsqu'il possède au moin
 
 Le tableau de bord propose :
 
-- Un filtre temporel synchronisé entre les pages.
-- Une navigation entre les cinq pages.
+- Une navigation entre les sept pages.
+- Un filtre temporel sur les pages d'analyse métier et d'analyse prédictive.
 - Des interactions entre les visualisations.
 - Des classements dynamiques.
 - Des indicateurs recalculés selon le contexte de filtrage.
+
+La page Performance ML constitue une exception : les interactions susceptibles de modifier les métriques de référence sont désactivées afin de conserver une évaluation cohérente sur l'ensemble de test complet.
 
 ## 9. Interprétation décisionnelle
 
@@ -142,3 +181,74 @@ La solution BI développée permet de centraliser, analyser et visualiser les pe
 L'intégration de PostgreSQL, SQL, DAX et Power BI fournit un environnement décisionnel interactif couvrant les quatre axes principaux : ventes, logistique, satisfaction et vendeurs.
 
 Les principaux indicateurs ont été comparés aux résultats PostgreSQL afin de vérifier leur cohérence avec les données du Data Warehouse.
+
+## 12. Intégration du Machine Learning dans Power BI
+
+### 12.1. Connexion à la base de données finale
+
+Le tableau de bord est connecté au Data Warehouse PostgreSQL enrichi par les résultats du Machine Learning.
+
+Configuration locale utilisée :
+
+- Serveur : `localhost:5432`
+- Base de données : `olist_bi_final`
+- Schéma : `dw`
+- Mode de connexion : Import
+
+### 12.2. Sources de données Machine Learning
+
+Deux objets PostgreSQL supplémentaires sont intégrés dans Power BI :
+
+| Objet | Description |
+|---|---|
+| `dw.score_mecontentement` | Résultats du scoring des commandes |
+| `dw.vue_evaluation_ml` | Résultats de l'évaluation du modèle sur l'ensemble de test |
+
+Les deux objets sont associés à la table `fact_commandes` à travers le champ `order_id`, en respectant le grain commande.
+
+### 12.3. Résultats de l'analyse prédictive
+
+| Indicateur | Valeur |
+|---|---:|
+| Commandes analysées | 96 282 |
+| Commandes avec alerte | 22 343 |
+| Commandes sans alerte | 73 939 |
+| Taux d'alertes | 23,21 % |
+
+Une alerte correspond à une classe prédite égale à 1. Elle indique un risque de mécontentement prédit par le modèle et non une insatisfaction réelle confirmée.
+
+### 12.4. Performances du modèle Decision Tree
+
+| Métrique | Valeur |
+|---|---:|
+| Commandes testées | 18 175 |
+| Accuracy | 83,90 % |
+| Précision | 20,91 % |
+| Recall | 31,47 % |
+| F1-score | 25,13 % |
+| ROC AUC | 0,6251 |
+
+Les métriques sont calculées à partir des classes réelles et prédites, à l'exception du ROC AUC, dont la valeur de référence est issue de l'évaluation Machine Learning.
+
+### 12.5. Limites et interprétation
+
+Malgré une exactitude globale élevée, le modèle présente une précision et un rappel limités.
+
+Le déséquilibre des classes nécessite une interprétation prudente de l'Accuracy.
+
+Les scores produits ne doivent pas être interprétés comme des probabilités calibrées de mécontentement.
+
+Les alertes constituent un outil d'aide à la décision permettant de prioriser les commandes à surveiller. Elles nécessitent une validation humaine et ne doivent pas être considérées comme des décisions automatiques définitives.
+
+### 12.6. Actualisation du tableau de bord
+
+Pour actualiser les données sur un autre poste :
+
+1. Restaurer la base PostgreSQL finale contenant les objets BI et ML.
+2. Ouvrir le fichier `dashboard/Olist_Dashboard.pbix`.
+3. Accéder aux paramètres des sources de données dans Power BI Desktop.
+4. Adapter le serveur, le nom de la base et les identifiants PostgreSQL.
+5. Actualiser les données.
+6. Vérifier les indicateurs BI et ML.
+
+En cas de réentraînement du modèle, la valeur de référence du ROC AUC doit également être mise à jour.
