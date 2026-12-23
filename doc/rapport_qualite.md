@@ -171,3 +171,73 @@ Leur interprétation doit être prise en compte dans les analyses BI et dans la 
 Les contrôles de qualité et les transformations réalisés permettent d'obtenir un Data Warehouse cohérent et exploitable.
 
 La dernière exécution complète du pipeline, réalisée le 20 décembre 2026, s'est terminée avec succès et tous les tests automatiques bloquants ont été validés.
+## 11. Validation de la sauvegarde et de la restauration
+
+### 11.1. Sauvegarde du Data Warehouse
+
+Le 23 décembre 2026, une sauvegarde de la base de données `olist_bi` a été réalisée afin de garantir la disponibilité et la possibilité de récupération des données du projet.
+
+| Paramètre | Valeur |
+|---|---|
+| SGBD | PostgreSQL 18.6 |
+| Base de données | `olist_bi` |
+| Date de sauvegarde | 23/12/2026 |
+| Fichier | `olist_bi_backup_20261223.backup` |
+| Format | Custom |
+| Compression | gzip |
+| Taille | 86 783 785 octets |
+| Nombre d'entrées dans l'archive | 120 |
+| Schémas métier sauvegardés | `src`, `staging`, `dw` |
+| Statut | Succès |
+
+Le contenu de l'archive a été vérifié à l'aide de l'utilitaire `pg_restore --list`.
+
+### 11.2. Test de restauration
+
+La sauvegarde a été restaurée dans une base de données indépendante nommée `olist_bi_restore_test`, sans modifier la base principale.
+
+Cette opération permet de vérifier que la sauvegarde est exploitable en cas de perte ou de corruption des données.
+
+### 11.3. Comparaison des volumes
+
+| Table | Base originale | Base restaurée | Écart |
+|---|---:|---:|---:|
+| `dw.fact_commandes` | 99 441 | 99 441 | 0 |
+| `dw.fact_ventes` | 112 650 | 112 650 | 0 |
+
+Les volumes des deux tables de faits sont identiques après restauration.
+
+### 11.4. Validation automatique après restauration
+
+Le script `tests/validation.sql` a été exécuté sur la base restaurée.
+
+| Contrôle automatique bloquant | Résultat |
+|---|---|
+| Conservation du volume des commandes | Validé |
+| Conservation du volume des ventes | Validé |
+| Validation de la dimension client | Validé |
+| Validation de la dimension produit | Validé |
+| Validation de la dimension vendeur | Validé |
+| Conservation du montant des ventes | Validé |
+| Conservation des frais de transport | Validé |
+| Conservation du montant des paiements | Validé |
+| Absence de délais négatifs | Validé |
+| Cohérence de la variable cible ML | Validé |
+
+Le message retourné par PostgreSQL est :
+
+    NOTICE: SUCCES : Tous les tests automatiques ont ete valides.
+
+Le temps d'exécution observé est de 2,429 secondes.
+
+### 11.5. Conservation de la sauvegarde
+
+Le fichier de sauvegarde est conservé en dehors du dépôt Git afin de ne pas alourdir le projet et de limiter la diffusion des données.
+
+### 11.6. Conclusion du test de restauration
+
+Le test de restauration réalisé le 23 décembre 2026 confirme que la sauvegarde PostgreSQL est exploitable.
+
+Les volumes des deux tables de faits sont conservés et l'ensemble des tests automatiques bloquants est validé sur la base restaurée.
+
+Cette validation renforce la fiabilité et la capacité de récupération du Data Warehouse utilisé pour les analyses BI et les traitements Machine Learning.
