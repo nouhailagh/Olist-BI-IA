@@ -6,7 +6,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv, parser
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 
@@ -21,15 +21,29 @@ load_dotenv(ROOT / ".env")
 def main():
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db", default="olist_bi_test")
+
+    parser.add_argument(
+        "--db",
+        default="olist_bi_test",
+        choices=["olist_bi_test", "olist_bi"]
+    )
+
+    parser.add_argument(
+        "--confirm-production",
+        action="store_true"
+    )
+
     args = parser.parse_args()
 
-    # Protection de la base originale pendant les tests
-    if args.db != "olist_bi_test":
-        raise ValueError("Utiliser uniquement olist_bi_test.")
+    if args.db == "olist_bi" and not args.confirm_production:
+        parser.error(
+            "Ajouter --confirm-production pour utiliser olist_bi."
+        )
 
     print("=== PIPELINE MACHINE LEARNING ===")
     print("Base cible :", args.db)
+
+    # 1. Connexion PostgreSQL
 
     # 1. Connexion PostgreSQL
     engine = create_engine(

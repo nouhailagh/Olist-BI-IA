@@ -1,4 +1,4 @@
-# Documentation Machine Learning — Olist BI & IA
+﻿# Documentation Machine Learning — Olist BI & IA
 
 **Responsable : Nouhaila Ghoulam**
 
@@ -119,7 +119,7 @@ Le script `scripts/run_ml_pipeline.py` permet d'automatiser :
 Commande d'exécution :
 
 ```powershell
-python scripts/run_ml_pipeline.py --db olist_bi
+python scripts/run_ml_pipeline.py --db olist_bi --confirm-production
 **Prérequis d'exécution :**
 
 - Un environnement Python avec les dépendances de `requirements.txt`.
