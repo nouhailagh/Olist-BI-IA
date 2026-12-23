@@ -331,6 +331,7 @@ Le dashboard final comporte sept pages.
 Sa validation fonctionnelle locale après intégration
 du Machine Learning a été réalisée le 23 décembre 2026.
 
+
 ## 13. Machine Learning
 
 Objectif : predire le risque de mecontentement
@@ -386,7 +387,32 @@ Les scores ne sont pas des probabilites calibrees.
 Les predictions sont disponibles dans PostgreSQL
 pour une exploitation decisionnelle.
 
+### Validation de reproductibilité ML
+
+Validation réalisée le **23 décembre 2026** sur la base isolée `olist_bi_test`.
+
+| Contrôle | Résultat |
+|---|---|
+| Compatibilité du modèle sauvegardé | Validée |
+| Exécution du pipeline ML | Réussie |
+| Prédictions reproduites | 96 282 / 96 282 |
+| Écarts individuels sur les champs comparés | 0 |
+| Contrôles SQL d'intégrité | 8/8 réussis |
+| Matrice de confusion | Conforme |
+| Recalcul des métriques avec Scikit-learn | Conforme |
+| Base principale olist_bi | Préservée |
+
+La reproductibilité du scoring avec le modèle Decision Tree sauvegardé est confirmée sur le Data Warehouse existant.
+
+Cette validation ne constitue pas un nouveau réentraînement du modèle.
+
+La reconstruction complète depuis Kaggle et la validation collective ETL + ML + BI restent à effectuer.
+
+Les détails de la validation sont disponibles dans la [documentation ML](documentation/Documentation_ML.md).
+
+
 ### Reproduction
+
 
 Creer la vue avec `modeling/vue_apprentissage.sql`,
 puis executer les notebooks dans cet ordre :
@@ -452,7 +478,10 @@ Chaque membre travaille sur sa branche avant l'intégration des contributions da
 | Pipeline ETL | Validé individuellement |
 | Data Warehouse | Réalisé |
 | Business Intelligence | Réalisée |
-| Machine Learning | Réalisé et validé |
+| Machine Learning | Réalisé et validé localement |
+| Reproductibilité du scoring ML | Validée |
+| Contrôles SQL ML | 8/8 réussis |
+| Recalcul indépendant des performances ML | Validé |
 | Prédictions PostgreSQL | 96 282 |
 | Fusion initiale des trois branches | Réalisée |
 | Validation des comptages PostgreSQL | Réalisée |
@@ -461,8 +490,10 @@ Chaque membre travaille sur sa branche avant l'intégration des contributions da
 | Page Performance ML | Réalisée |
 | Dashboard final | 7 pages |
 | Validation fonctionnelle Power BI | Réalisée localement |
-| Reconstruction complète ETL + ML | À valider |
-| Intégration du dashboard final dans develop | À effectuer |
+| Intégration du dashboard final dans develop | Réalisée |
+| Reconstruction complète depuis Kaggle | À valider |
+| Reproductibilité du réentraînement ML | À valider |
+| Validation collective ETL + ML + BI | À effectuer |
 
 Les trois composantes initiales sont réunies dans
 la branche develop.
