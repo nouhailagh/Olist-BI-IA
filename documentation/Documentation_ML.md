@@ -1,4 +1,4 @@
-# Documentation Machine Learning — Olist BI & IA
+﻿# Documentation Machine Learning — Olist BI & IA
 
 **Responsable : Nouhaila Ghoulam**
 
@@ -104,15 +104,70 @@ Ordre d'exécution après le chargement initial du Data Warehouse :
 
 Les modèles et datasets intermédiaires sont générés localement dans data/processed et ne sont pas versionnés sur GitHub.
 
-## 11. Réactualisation du pipeline ETL
+## 11. Réactualisation du pipeline ETL et automatisation ML
 
-Le pipeline Data Engineering utilise DROP TABLE et TRUNCATE.
+### 11.1. Automatisation du scoring
 
-Les objets ML introduisent des dépendances qui nécessitent une procédure spécifique avant toute réexécution complète de l'ETL.
+Le script `scripts/run_ml_pipeline.py` permet d'automatiser :
 
-Une sauvegarde préalable des prédictions est nécessaire. Les objets ML doivent ensuite être retirés dans l'ordre de leurs dépendances, puis reconstruits après le chargement du Data Warehouse.
+- Le chargement du modèle Decision Tree sauvegardé.
+- La reconstruction des vues SQL nécessaires au Machine Learning.
+- La génération des scores de mécontentement.
+- L'enregistrement des prédictions dans PostgreSQL.
+- La reconstruction de la vue d'évaluation destinée à Power BI.
 
-Cette procédure complète de réactualisation reste à tester.
+Commande d'exécution :
+
+```powershell
+python scripts/run_ml_pipeline.py --db olist_bi --confirm-production
+**Prérequis d'exécution :**
+
+- Un environnement Python avec les dépendances de `requirements.txt`.
+- Un fichier `.env` contenant les paramètres de connexion PostgreSQL.
+- Un Data Warehouse préalablement chargé.
+- Les fichiers suivants dans le dossier `data/processed/` :
+  - `dataset_ml.joblib`
+  - `decision_tree_final.joblib`
+
+Ces fichiers sont générés lors de l'exécution des notebooks de prétraitement et d'entraînement ML. Ils ne sont pas versionnés sur GitHub et doivent être disponibles localement avant le lancement du pipeline de scoring.
+```
+
+### 11.2. Procédure de réactualisation
+
+1. Sauvegarder la base PostgreSQL et les prédictions existantes.
+2. Exécuter `modeling/prepare_etl_refresh.sql` pour retirer les dépendances ML.
+3. Réexécuter le chargement du Data Warehouse.
+4. Exécuter le pipeline ML pour reconstruire les objets et les prédictions.
+5. Vérifier les résultats.
+6. Actualiser les données dans Power BI.
+
+### 11.3. Test d'intégration
+
+Un test d'intégration a été réalisé avec succès sur la base isolée `olist_bi_test`, restaurée à partir d'une sauvegarde complète de `olist_bi`.
+
+Le chargement ETL a été réexécuté en 59,44 secondes, suivi de la reconstruction automatique des prédictions ML.
+
+| Indicateur | Avant ETL | Après ETL |
+|---|---:|---:|
+| Nombre de prédictions | 96 282 | 96 282 |
+| Commandes avec alerte | 22 343 | 22 343 |
+| Commandes sans alerte | 73 939 | 73 939 |
+| Commandes de test | 18 175 | 18 175 |
+| Taux d'alertes | 23,21 % | 23,21 % |
+| Vrais positifs | 491 | 491 |
+| Vrais négatifs | 14 758 | 14 758 |
+| Faux positifs | 1 857 | 1 857 |
+| Faux négatifs | 1 069 | 1 069 |
+
+Les résultats agrégés sont identiques avant et après le rechargement ETL.
+
+### 11.4. Périmètre et limites de validation
+
+Le test confirme la compatibilité entre le rechargement du Data Warehouse et le pipeline de scoring ML avec le modèle sauvegardé.
+
+La réimportation complète des données Kaggle, le réentraînement des modèles et la comparaison individuelle des prédictions restent à valider.
+
+Aucun script Data Engineering n'a été modifié lors de ce test.
 
 ## 12. Limites
 
