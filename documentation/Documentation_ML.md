@@ -116,10 +116,19 @@ Le script `scripts/run_ml_pipeline.py` permet d'automatiser :
 - L'enregistrement des prédictions dans PostgreSQL.
 - La reconstruction de la vue d'évaluation destinée à Power BI.
 
-Commande d'exécution :
+
+Commande d'exécution sur la base de test :
+
+```powershell
+python scripts/run_ml_pipeline.py --db olist_bi_test
+```
+
+Commande d'exécution sur la base principale, après validation :
 
 ```powershell
 python scripts/run_ml_pipeline.py --db olist_bi --confirm-production
+```
+
 **Prérequis d'exécution :**
 
 - Un environnement Python avec les dépendances de `requirements.txt`.
@@ -130,7 +139,7 @@ python scripts/run_ml_pipeline.py --db olist_bi --confirm-production
   - `decision_tree_final.joblib`
 
 Ces fichiers sont générés lors de l'exécution des notebooks de prétraitement et d'entraînement ML. Ils ne sont pas versionnés sur GitHub et doivent être disponibles localement avant le lancement du pipeline de scoring.
-```
+
 
 ### 11.2. Procédure de réactualisation
 
@@ -161,13 +170,132 @@ Le chargement ETL a été réexécuté en 59,44 secondes, suivi de la reconstruc
 
 Les résultats agrégés sont identiques avant et après le rechargement ETL.
 
+
 ### 11.4. Périmètre et limites de validation
 
-Le test confirme la compatibilité entre le rechargement du Data Warehouse et le pipeline de scoring ML avec le modèle sauvegardé.
+Le test d'intégration confirme la compatibilité entre le rechargement du Data Warehouse et le pipeline de scoring ML avec le modèle sauvegardé.
 
-La réimportation complète des données Kaggle, le réentraînement des modèles et la comparaison individuelle des prédictions restent à valider.
+La validation complémentaire du 23 décembre 2026 confirme également la reproductibilité individuelle des prédictions lors de la réexécution du pipeline ML sur la base existante `olist_bi_test`.
 
-Aucun script Data Engineering n'a été modifié lors de ce test.
+La réimportation complète des données Kaggle, la reproductibilité du réentraînement des modèles et la validation globale du pipeline ETL + ML + BI restent à effectuer.
+
+La comparaison individuelle des prédictions après une reconstruction complète du Data Warehouse reste également à valider.
+
+Aucun script Data Engineering n'a été modifié lors de ces validations.
+
+
+### 11.5. Validation de reproductibilité ML — 23 décembre 2026
+
+#### Objectif
+
+Vérifier que la réexécution du pipeline de scoring avec le modèle Decision Tree sauvegardé reproduit les prédictions existantes et les performances documentées.
+
+#### Environnement de validation
+
+- Base PostgreSQL isolée : `olist_bi_test`.
+- Python : 3.14.7.
+- Scikit-learn : 1.10.0.
+- Pandas : 3.1.2.
+- NumPy : 2.5.5.
+- Joblib : 1.6.0.
+- Modèle utilisé : `decision_tree_final.joblib`.
+
+La compatibilité des dépendances et du modèle sauvegardé a été vérifiée avant l'exécution.
+
+#### Méthodologie
+
+1. Vérification de la connexion PostgreSQL et des volumes.
+2. Vérification de la compatibilité du modèle sauvegardé.
+3. Export des prédictions existantes.
+4. Réexécution du pipeline ML sur la base de test.
+5. Export des nouvelles prédictions.
+6. Comparaison individuelle par `order_id`.
+7. Exécution des contrôles SQL d'intégrité.
+8. Recalcul des métriques avec Scikit-learn à partir des classes réelles, des classes prédites et des scores enregistrés dans PostgreSQL.
+
+#### Résultats de reproductibilité
+
+| Indicateur | Avant | Après |
+|---|---:|---:|
+| Nombre de prédictions | 96 282 | 96 282 |
+| Commandes avec alerte | 22 343 | 22 343 |
+| Commandes sans alerte | 73 939 | 73 939 |
+| Commandes de test | 18 175 | 18 175 |
+| Taux d'alertes | 23,21 % | 23,21 % |
+
+#### Comparaison individuelle
+
+| Contrôle | Nombre d'écarts |
+|---|---:|
+| Commandes disparues | 0 |
+| Nouvelles commandes | 0 |
+| Date de livraison | 0 |
+| Score de mécontentement | 0 |
+| Classe prédite | 0 |
+| Modèle | 0 |
+| Ensemble d'appartenance | 0 |
+
+Les 96 282 prédictions sont identiques sur les champs comparés.
+
+La date technique de génération des scores (`date_scoring`) est exclue de la comparaison, car elle peut évoluer à chaque exécution.
+
+#### Contrôles SQL finaux
+
+| Contrôle | Résultat | Statut |
+|---|---:|---|
+| Nombre de prédictions | 96 282 | OK |
+| Doublons order_id | 0 | OK |
+| Scores invalides | 0 | OK |
+| Classes invalides | 0 | OK |
+| Prédictions orphelines | 0 | OK |
+| Commandes éligibles sans prédiction | 0 | OK |
+| Prédictions hors population scoring | 0 | OK |
+| Observations d'évaluation | 18 175 | OK |
+
+Bilan : 8 contrôles SQL sur 8 réussis.
+
+#### Recalcul indépendant des performances
+
+La matrice de confusion a été recalculée avec Scikit-learn, directement à partir des classes réelles et prédites, sans utiliser les catégories de résultats de la vue SQL ni imposer les valeurs historiques.
+
+| | Prédit 0 | Prédit 1 |
+|---|---:|---:|
+| Réel 0 | 14 758 | 1 857 |
+| Réel 1 | 1 069 | 491 |
+
+| Métrique | Référence | Recalcul |
+|---|---:|---:|
+| Accuracy | 83,90 % | 83,90 % |
+| Precision | 20,91 % | 20,91 % |
+| Recall | 31,47 % | 31,47 % |
+| F1-score | 25,13 % | 25,13 % |
+| ROC-AUC | 0,6251 | 0,6251 |
+| Average Precision | 0,1781 | 0,1781 |
+
+Les résultats SQL et Scikit-learn sont cohérents avec les performances documentées, à la précision affichée.
+
+#### Interprétation métier
+
+Le jeu de test contient 16 615 commandes non mécontentes et 1 560 commandes mécontentes.
+
+Le déséquilibre des classes explique pourquoi l'accuracy ne suffit pas pour évaluer le modèle.
+
+Un classificateur prédisant systématiquement la classe majoritaire obtiendrait une accuracy de 91,42 %, mais un rappel nul pour la classe mécontente.
+
+Le Decision Tree détecte 491 commandes réellement associées à un mécontentement, avec un rappel de 31,47 %.
+
+Les performances restent modestes et les alertes nécessitent une validation humaine.
+
+#### Conclusion de la validation
+
+La reproductibilité du pipeline de scoring ML avec le modèle sauvegardé est validée sur la base locale existante.
+
+La base principale `olist_bi` n'a pas été modifiée lors de cette validation.
+
+Cette validation ne constitue ni un nouveau réentraînement du modèle, ni une évaluation sur de nouvelles données, ni une reconstruction complète depuis Kaggle.
+
+La validation collective du pipeline ETL + ML + BI reste à effectuer.
+
 
 ## 12. Limites
 
