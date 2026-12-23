@@ -43,7 +43,7 @@ def get_connection():
         password=os.getenv("DB_PASSWORD")
     )
 
-    if conn.info.dbname != "olist_bi":
+    if conn.info.dbname not in ("olist_bi", "olist_bi_rebuild_test"):
         conn.close()
         raise RuntimeError("Base de donnees incorrecte")
 
