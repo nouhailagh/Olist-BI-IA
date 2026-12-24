@@ -385,3 +385,298 @@ Les mesures numériques originales sont conservées pour les calculs, les tris e
 Les principaux indicateurs ont été comparés aux résultats PostgreSQL.
 
 Les formules présentées constituent une documentation de référence. Leur version définitive doit correspondre aux mesures effectivement enregistrées dans le fichier Power BI.
+
+## 10. Mesures relatives à l'analyse prédictive
+
+Les mesures suivantes exploitent la table `dw score_mecontentement`, importée depuis PostgreSQL.
+
+### 10.1. Commandes analysées
+
+```dax
+Commandes analysées =
+FORMAT(
+    COUNTROWS('dw score_mecontentement'),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 10.2. Commandes avec alerte
+
+```dax
+Commandes avec alerte =
+FORMAT(
+    CALCULATE(
+        COUNTROWS('dw score_mecontentement'),
+        'dw score_mecontentement'[classe_predite] = 1
+    ),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 10.3. Commandes sans alerte
+
+```dax
+Commandes sans alerte =
+FORMAT(
+    CALCULATE(
+        COUNTROWS('dw score_mecontentement'),
+        'dw score_mecontentement'[classe_predite] = 0
+    ),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 10.4. Taux d'alertes pour les graphiques
+
+```dax
+Taux alertes graphique =
+DIVIDE(
+    CALCULATE(
+        COUNTROWS('dw score_mecontentement'),
+        'dw score_mecontentement'[classe_predite] = 1
+    ),
+    COUNTROWS('dw score_mecontentement'),
+    0
+)
+```
+
+Cette mesure numérique est utilisée dans les graphiques
+temporels et les analyses relatives aux retards de livraison.
+
+### 10.5. Taux d'alertes pour l'affichage
+
+La carte KPI utilise une mesure formatée en pourcentage
+avec deux décimales.
+
+Les mesures utilisant FORMAT retournent du texte et sont
+réservées à l'affichage dans les cartes KPI.
+
+### 10.6. Colonne calculée : statut d'alerte
+
+```dax
+Statut alerte =
+IF(
+    'dw score_mecontentement'[classe_predite] = 1,
+    "Avec alerte",
+    "Sans alerte"
+)
+```
+
+Cette colonne permet de représenter la répartition des
+commandes dans le graphique en anneau.
+
+### 10.7. Résultats de référence
+
+| Indicateur | Valeur |
+|---|---:|
+| Commandes analysées | 96 282 |
+| Commandes avec alerte | 22 343 |
+| Commandes sans alerte | 73 939 |
+| Taux d'alertes | 23,21 % |
+
+## 11. Mesures relatives à la performance ML
+
+Les mesures exploitent la table `dw vue_evaluation_ml`,
+qui contient uniquement les commandes de l'ensemble de test.
+
+### 11.1. Commandes testées
+
+```dax
+Commandes testées =
+FORMAT(
+    COUNTROWS('dw vue_evaluation_ml'),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 11.2. Vrais positifs
+
+```dax
+Vrais positifs =
+FORMAT(
+    CALCULATE(
+        COUNTROWS('dw vue_evaluation_ml'),
+        'dw vue_evaluation_ml'[classe_reelle] = 1,
+        'dw vue_evaluation_ml'[classe_predite] = 1
+    ),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 11.3. Vrais négatifs
+
+```dax
+Vrais négatifs =
+FORMAT(
+    CALCULATE(
+        COUNTROWS('dw vue_evaluation_ml'),
+        'dw vue_evaluation_ml'[classe_reelle] = 0,
+        'dw vue_evaluation_ml'[classe_predite] = 0
+    ),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 11.4. Faux positifs
+
+```dax
+Faux positifs =
+FORMAT(
+    CALCULATE(
+        COUNTROWS('dw vue_evaluation_ml'),
+        'dw vue_evaluation_ml'[classe_reelle] = 0,
+        'dw vue_evaluation_ml'[classe_predite] = 1
+    ),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 11.5. Faux négatifs
+
+```dax
+Faux négatifs =
+FORMAT(
+    CALCULATE(
+        COUNTROWS('dw vue_evaluation_ml'),
+        'dw vue_evaluation_ml'[classe_reelle] = 1,
+        'dw vue_evaluation_ml'[classe_predite] = 0
+    ),
+    "#,##0",
+    "fr-FR"
+)
+```
+
+### 11.6. Accuracy ML
+
+L'Accuracy représente la proportion de prédictions correctes.
+
+Formule : (VP + VN) / (VP + VN + FP + FN)
+
+Résultat : 83,90 %.
+
+### 11.7. Precision ML
+
+La précision représente la proportion de vrais positifs
+parmi les commandes prédites positives.
+
+Formule : VP / (VP + FP)
+
+Résultat : 20,91 %.
+
+### 11.8. Recall ML
+
+Le rappel représente la proportion de clients réellement
+mécontents correctement détectés par le modèle.
+
+Formule : VP / (VP + FN)
+
+Résultat : 31,47 %.
+
+### 11.9. F1 Score ML
+
+```dax
+F1 Score ML =
+DIVIDE(
+    2 * [Precision ML] * [Recall ML],
+    [Precision ML] + [Recall ML],
+    0
+)
+```
+
+Résultat : 25,13 %.
+
+### 11.10. ROC AUC ML
+
+```dax
+ROC AUC ML = 0.6251
+```
+
+Cette valeur provient de l'évaluation du modèle Decision
+Tree réalisée dans la partie Machine Learning.
+
+Il s'agit d'une valeur fixe qui doit être actualisée
+en cas de réentraînement du modèle.
+
+### 11.11. Colonnes calculées pour la matrice de confusion
+
+```dax
+Classe réelle client =
+IF(
+    'dw vue_evaluation_ml'[classe_reelle] = 1,
+    "Mécontent",
+    "Non mécontent"
+)
+```
+
+```dax
+Classe prédite client =
+IF(
+    'dw vue_evaluation_ml'[classe_predite] = 1,
+    "Mécontent",
+    "Non mécontent"
+)
+```
+
+### 11.12. Mise en forme de la matrice de confusion
+
+La mesure `Couleur matrice ML` utilise SELECTEDVALUE
+pour comparer les classes réelles et prédites.
+
+- Bleu : prédiction correcte.
+- Rouge : prédiction incorrecte.
+
+### 11.13. Table de comparaison des métriques
+
+```dax
+Metriques ML =
+DATATABLE(
+    "Metrique", STRING,
+    "Ordre", INTEGER,
+    {
+        {"Accuracy", 1},
+        {"Précision", 2},
+        {"Recall", 3},
+        {"F1-score", 4}
+    }
+)
+```
+
+Cette table est indépendante des autres tables du modèle.
+
+### 11.14. Mesure dynamique de comparaison
+
+```dax
+Valeur metrique ML =
+SWITCH(
+    SELECTEDVALUE('Metriques ML'[Metrique]),
+    "Accuracy", [Accuracy ML],
+    "Précision", [Precision ML],
+    "Recall", [Recall ML],
+    "F1-score", [F1 Score ML]
+)
+```
+
+Cette mesure permet de comparer les quatre métriques
+dans un même graphique.
+
+### 11.15. Résultats de référence
+
+| Indicateur | Valeur |
+|---|---:|
+| Commandes testées | 18 175 |
+| Vrais positifs | 491 |
+| Vrais négatifs | 14 758 |
+| Faux positifs | 1 857 |
+| Faux négatifs | 1 069 |
+| Accuracy | 83,90 % |
+| Précision | 20,91 % |
+| Recall | 31,47 % |
+| F1-score | 25,13 % |
+| ROC AUC | 0,6251 |

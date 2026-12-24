@@ -100,6 +100,32 @@ L'architecture repose sur trois couches de données :
 - **staging :** nettoyage, agrégation et transformation.
 - **dw :** stockage des dimensions et des faits pour les analyses décisionnelles.
 
+### Intégration BI et Machine Learning
+
+Les résultats du Machine Learning sont enregistrés
+dans PostgreSQL, puis exploités dans Power BI.
+
+    Data Warehouse PostgreSQL
+              |
+              v
+       Machine Learning
+              |
+              v
+    Prédictions et évaluation
+          PostgreSQL
+              |
+              v
+           Power BI
+              |
+       +------+------+
+       |             |
+       v             v
+    Analyse      Performance
+    prédictive       ML
+
+Cette intégration complète les analyses descriptives
+par une analyse prédictive du mécontentement client.
+
 ## 7. Modélisation du Data Warehouse
 
 Le Data Warehouse repose sur un modèle dimensionnel comportant six dimensions et deux tables de faits.
@@ -221,7 +247,8 @@ Le pipeline effectue un rechargement complet des données. Il doit être exécut
 > des dependances PostgreSQL.
 > Sauvegarder les predictions avant toute reconstruction
 > et consulter la documentation ML.
-> La procedure de reconstruction complete reste a valider.
+> La procédure de reconstruction complète depuis Kaggle a été validée le 24 décembre 2026.
+> La reproductibilité du réentraînement et du scoring ML a également été confirmée.
 
 ## 11. Résultats Data Engineering
 
@@ -245,24 +272,114 @@ La durée correspond à une exécution locale avec le dataset déjà disponible 
 ## 12. Business Intelligence
 
 La partie BI exploite le Data Warehouse PostgreSQL
-pour construire des tableaux de bord interactifs.
+pour construire un tableau de bord interactif intégrant
+les analyses descriptives et les résultats prédictifs.
 
-Axes d'analyse :
-- Chiffre d'affaires et ventes.
-- Performance des produits et des vendeurs.
-- Repartition geographique des ventes.
-- Delais et retards de livraison.
-- Satisfaction des clients.
+### Pages du tableau de bord
 
-Livrables :
+| Page | Objectif |
+|---|---|
+| Vue d'ensemble | Synthèse des principaux KPI |
+| Ventes | Analyse des performances commerciales |
+| Logistique | Analyse des délais et retards de livraison |
+| Satisfaction | Analyse des avis et de la satisfaction client |
+| Vendeurs | Analyse des performances des vendeurs |
+| Analyse prédictive | Identification des commandes à risque de mécontentement |
+| Performance ML | Évaluation du modèle Decision Tree |
+
+### Intégration du Machine Learning
+
+Les résultats du Machine Learning sont intégrés dans
+Power BI à partir des objets PostgreSQL suivants :
+
+- `dw.score_mecontentement`
+- `dw.vue_evaluation_ml`
+
+| Indicateur | Résultat |
+|---|---:|
+| Commandes analysées | 96 282 |
+| Commandes avec alerte | 22 343 |
+| Commandes sans alerte | 73 939 |
+| Taux d'alertes | 23,21 % |
+
+La page Performance ML présente les métriques du modèle,
+la matrice de confusion et une interprétation des résultats.
+
+Les alertes constituent un outil d'aide à la décision
+et nécessitent une validation humaine.
+
+### Configuration du dashboard final
+
+- Serveur PostgreSQL : `localhost:5432`
+- Base locale finale : `olist_bi_ml_final`
+- Schéma : `dw`
+- Mode de connexion : Import
+
+Pour actualiser le dashboard sur un autre poste,
+restaurer la base finale contenant les objets BI et ML,
+adapter les paramètres des sources de données dans
+Power BI Desktop, puis actualiser les données.
+
+### Principaux indicateurs décisionnels
+
+| Indicateur | Résultat |
+|---|---:|
+| Chiffre d'affaires | 13 591 643,70 R$ |
+| Nombre de commandes | 99 441 |
+| Panier moyen | 137,75 R$ |
+| Délai moyen de livraison | 12,50 jours |
+| Taux de retard | 6,77 % |
+| Note moyenne | 4,09 / 5 |
+
+Les six indicateurs ont été comparés aux résultats
+des requêtes SQL exécutées sur la base finale
+`olist_bi_ml_final` le 24 décembre 2026.
+
+Les résultats affichés dans Power BI sont conformes
+aux résultats PostgreSQL.
+
+### Livrables
+
 - [Dashboard Power BI](dashboard/Olist_Dashboard.pbix)
 - [Analyses SQL](sql/analyse.sql)
 - [Documentation BI](documentation/Documentation_BI.md)
 - [Mesures DAX](documentation/Mesures_DAX.md)
 - [Validation BI](documentation/Validation_BI.md)
 
-Le dashboard est integre au projet.
-Sa validation fonctionnelle apres fusion reste a confirmer.
+Le dashboard final comporte sept pages.
+Sa validation fonctionnelle locale après intégration
+du Machine Learning a été réalisée le 23 décembre 2026.
+
+### Aperçu du dashboard Power BI
+
+#### 1. Vue d'ensemble
+
+![Vue d'ensemble](dashboard/screenshots/01_vue_ensemble.png)
+
+#### 2. Ventes
+
+![Ventes](dashboard/screenshots/02_ventes.png)
+
+#### 3. Logistique
+
+![Logistique](dashboard/screenshots/03_logistique.png)
+
+#### 4. Satisfaction
+
+![Satisfaction](dashboard/screenshots/04_satisfaction.png)
+
+#### 5. Vendeurs
+
+![Vendeurs](dashboard/screenshots/05_vendeurs.png)
+
+#### 6. Analyse prédictive
+
+![Analyse prédictive](dashboard/screenshots/06_analyse_predictive.png)
+
+#### 7. Performance ML
+
+![Performance ML](dashboard/screenshots/07_performance_ml.png)
+
 
 ## 13. Machine Learning
 
@@ -319,7 +436,32 @@ Les scores ne sont pas des probabilites calibrees.
 Les predictions sont disponibles dans PostgreSQL
 pour une exploitation decisionnelle.
 
+### Validation de reproductibilité ML
+
+Validation réalisée le **23 décembre 2026** sur la base isolée `olist_bi_test`.
+
+| Contrôle | Résultat |
+|---|---|
+| Compatibilité du modèle sauvegardé | Validée |
+| Exécution du pipeline ML | Réussie |
+| Prédictions reproduites | 96 282 / 96 282 |
+| Écarts individuels sur les champs comparés | 0 |
+| Contrôles SQL d'intégrité | 8/8 réussis |
+| Matrice de confusion | Conforme |
+| Recalcul des métriques avec Scikit-learn | Conforme |
+| Base principale olist_bi | Préservée |
+
+La reproductibilité du scoring avec le modèle Decision Tree sauvegardé est confirmée sur le Data Warehouse existant.
+
+Cette validation ne constitue pas un nouveau réentraînement du modèle.
+
+La reconstruction complète depuis Kaggle a été validée le 24 décembre 2026, suivie de la validation ML et des contrôles fonctionnels BI.
+
+Les détails de la validation sont disponibles dans la [documentation ML](documentation/Documentation_ML.md).
+
+
 ### Reproduction
+
 
 Creer la vue avec `modeling/vue_apprentissage.sql`,
 puis executer les notebooks dans cet ordre :
@@ -331,6 +473,34 @@ puis executer les notebooks dans cet ordre :
 
 Consulter la [documentation ML](documentation/Documentation_ML.md)
 pour les instructions detaillees.
+
+### Validation ML après reconstruction du Data Warehouse
+
+Validation réalisée le **24 décembre 2026** sur la base isolée `olist_bi_rebuild_test`, sous PostgreSQL 18.7.
+
+| Contrôle | Résultat |
+|---|---|
+| Reconstruction du dataset ML | Identique |
+| Réentraînement Decision Tree | Validé |
+| Réentraînement Random Forest | Validé |
+| Prédictions reproduites | 96 282 / 96 282 |
+| Différences numériques des scores | 0 |
+| Contrôles SQL ML | 8/8 réussis |
+| Identifiants du jeu de test | 18 175 conformes |
+| Matrice de confusion et métriques | Conformes |
+| Création du backup final | Réussie |
+| Restauration du backup final | Validée |
+| Livraison au pôle BI | Effectuée |
+
+Le backup `olist_bi_final_20261224.backup` contient le Data Warehouse reconstruit et les prédictions ML.
+
+La reproductibilité du réentraînement et du scoring est validée sur les données historiques.
+
+La validation fonctionnelle du dashboard Power BI sur la base restaurée `olist_bi_ml_final` a été réalisée le 24 décembre 2026.
+
+Les sept pages sont opérationnelles et les six KPI principaux sont conformes aux résultats PostgreSQL.
+
+Consulter la [documentation ML](documentation/Documentation_ML.md) pour les résultats détaillés.
 
 ## 14. Documentation
 
@@ -374,22 +544,39 @@ Chaque membre travaille sur sa branche avant l'intégration des contributions da
 - Contrôler l'espace disque disponible avant les chargements.
 - Vérifier les résultats des tests avant l'intégration du code.
 
-## 17. Etat du projet
+## 17. État du projet
 
-| Composant | Etat |
+| Composant | État |
 |---|---|
-| Exploration des donnees | Realisee |
-| Modelisation dimensionnelle | Realisee |
-| Acquisition des donnees | Realisee |
-| Controles qualite | Realises |
-| Pipeline ETL | Valide individuellement |
-| Data Warehouse | Realise |
-| Business Intelligence | Livrables integres |
-| Machine Learning | Realise et valide |
-| Predictions PostgreSQL | 96 282 |
-| Fusion des trois branches | Realisee |
-| Validation des comptages PostgreSQL | Realisee |
-| Reconstruction complete ETL + ML | A valider |
-| Validation fonctionnelle Power BI apres fusion | A confirmer |
+| Exploration des données | Réalisée |
+| Modélisation dimensionnelle | Réalisée |
+| Acquisition des données | Réalisée |
+| Contrôles qualité | Réalisés |
+| Pipeline ETL | Validé après reconstruction complète |
+| Data Warehouse | Réalisé et validé |
+| Business Intelligence | Réalisée |
+| Machine Learning | Réalisé et validé |
+| Reproductibilité du scoring ML | Validée |
+| Contrôles SQL ML | 8/8 réussis |
+| Recalcul indépendant des performances ML | Validé |
+| Prédictions PostgreSQL | 96 282 |
+| Fusion initiale des trois branches | Réalisée |
+| Validation des comptages PostgreSQL | Réalisée |
+| Intégration ML dans Power BI | Validée |
+| Page Analyse prédictive | Réalisée |
+| Page Performance ML | Réalisée |
+| Dashboard final | 7 pages |
+| Validation fonctionnelle Power BI | Validée le 24 décembre 2026 |
+| Intégration du dashboard final dans develop | Réalisée |
+| Reconstruction complète depuis Kaggle | Validée |
+| Reproductibilité du réentraînement ML | Validée |
+| Backup final enrichi ML | Restauré et validé |
+| Captures du dashboard | 7/7 disponibles sur GitHub |
+| Validation collective ETL + ML + BI | Contrôles réalisés sur la base finale |
 
-Les trois composantes sont reunies dans la branche develop.
+Les trois composantes initiales sont réunies dans
+la branche develop.
+
+La version finale du dashboard intègre les analyses
+descriptives, les prédictions du mécontentement client
+et les performances du modèle Machine Learning.
