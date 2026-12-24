@@ -297,6 +297,111 @@ Cette validation ne constitue ni un nouveau réentraînement du modèle, ni une 
 La validation collective du pipeline ETL + ML + BI reste à effectuer.
 
 
+## 11 bis. Validation ML après reconstruction du Data Warehouse
+
+### Contexte
+
+Validation réalisée le 24 décembre 2026 sur le Data Warehouse reconstruit depuis Kaggle par le pôle Data Engineering.
+
+- Base de travail : `olist_bi_rebuild_test`.
+- PostgreSQL 18.7, port 5433.
+- Base principale `olist_bi` non modifiée.
+- Contrôles automatiques du Data Warehouse validés.
+
+### Reproductibilité du preprocessing
+
+Le notebook `01_preprocessing_ml.ipynb` a été adapté pour autoriser la base de reconstruction et vérifier la base et le port de connexion.
+
+Les anciens artefacts ML ont été sauvegardés avant réexécution.
+
+| Indicateur | Résultat |
+|---|---:|
+| Commandes admissibles à l'apprentissage | 90 872 |
+| Entraînement | 71 865 |
+| Test | 18 175 |
+| Commandes exclues du split | 832 |
+| Variables explicatives | 8 |
+
+Date de séparation temporelle : `2018-06-09 18:11:08`.
+
+Les huit composants du fichier `dataset_ml.joblib` ont été comparés exactement avec la référence historique. Aucune différence n'a été détectée.
+
+### Reproductibilité du réentraînement
+
+Les notebooks `02_decision_tree.ipynb` et `03_random_forest.ipynb` ont été réexécutés.
+
+Les hyperparamètres, les classes prédites et les probabilités sur le jeu de test correspondent aux modèles historiques.
+
+| Métrique | Decision Tree | Random Forest |
+|---|---:|---:|
+| Accuracy | 83,90 % | 81,89 % |
+| Precision | 20,91 % | 19,10 % |
+| Recall | 31,47 % | 34,29 % |
+| F1-score | 25,13 % | 24,54 % |
+| ROC-AUC | 0,6251 | 0,6367 |
+| Average Precision | 0,1781 | 0,1893 |
+
+Le Decision Tree reste le modèle final retenu.
+
+### Intégration PostgreSQL
+
+Le script `scripts/run_ml_pipeline.py` a été adapté pour autoriser la base de reconstruction, tout en conservant la protection de la base principale.
+
+Commande utilisée avec les variables de connexion configurées pour PostgreSQL 18 :
+
+    python scripts/run_ml_pipeline.py --db olist_bi_rebuild_test
+
+Le pipeline automatisé a été utilisé pour l'intégration finale, sans réexécuter le notebook `04_evaluation_finale.ipynb`.
+
+| Ensemble | Prédictions | Alertes |
+|---|---:|---:|
+| Entraînement | 71 865 | 15 086 |
+| Test | 18 175 | 2 348 |
+| Hors évaluation | 6 242 | 4 909 |
+| Total | 96 282 | 22 343 |
+
+Taux global d'alerte : 23,21 %.
+
+Les huit contrôles SQL d'intégrité ont été validés.
+
+### Comparaison des prédictions
+
+Les 96 282 prédictions ont été comparées commande par commande avec la référence historique.
+
+- Identifiants, dates de livraison, classes, modèles et ensembles identiques.
+- 88 différences de représentation textuelle des scores : `0` contre `0.0`.
+- Aucune différence numérique après comparaison exacte avec Decimal.
+- Écart numérique maximal : 0.
+
+La colonne `date_scoring` a été exclue de la comparaison, car elle dépend de la date d'exécution.
+
+Les identifiants des 18 175 commandes de test ont également été vérifiés.
+
+La matrice de confusion et les six métriques du Decision Tree ont été recalculées directement depuis PostgreSQL et correspondent aux résultats historiques.
+
+### Backup final et livraison BI
+
+- Fichier : `olist_bi_final_20261224.backup`.
+- Taille : 89 554 601 octets.
+- Format : archive PostgreSQL custom.
+- SHA-256 : `36F133B5C8FD87EDD2DB86031E751CDD4292588AF26DFA65A2DAC21E9DDEADC3`.
+- Lecture intégrale de l'archive : réussie.
+- Restauration dans `olist_bi_final_test` : réussie.
+- Volumes des tables de faits et des objets ML : conformes.
+- Répartition des prédictions et des alertes : conforme.
+
+Le backup enrichi a été transmis au pôle BI pour la validation finale du dashboard.
+
+### Conclusion et périmètre
+
+La reproductibilité du preprocessing, du réentraînement et du scoring ML est validée sur le Data Warehouse reconstruit.
+
+Cette validation utilise le même jeu de test historique. Elle ne démontre pas la généralisation du modèle sur de nouvelles données.
+
+Les performances prédictives restent modestes. Le test de restauration confirme les volumes contrôlés, sans comparaison exhaustive de toutes les lignes du Data Warehouse restauré.
+
+La validation BI sur le backup final reste à effectuer.
+
 ## 12. Limites
 
 - Déséquilibre important des classes.
