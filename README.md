@@ -425,6 +425,32 @@ puis executer les notebooks dans cet ordre :
 Consulter la [documentation ML](documentation/Documentation_ML.md)
 pour les instructions detaillees.
 
+### Validation ML après reconstruction du Data Warehouse
+
+Validation réalisée le **24 décembre 2026** sur la base isolée `olist_bi_rebuild_test`, sous PostgreSQL 18.7.
+
+| Contrôle | Résultat |
+|---|---|
+| Reconstruction du dataset ML | Identique |
+| Réentraînement Decision Tree | Validé |
+| Réentraînement Random Forest | Validé |
+| Prédictions reproduites | 96 282 / 96 282 |
+| Différences numériques des scores | 0 |
+| Contrôles SQL ML | 8/8 réussis |
+| Identifiants du jeu de test | 18 175 conformes |
+| Matrice de confusion et métriques | Conformes |
+| Création du backup final | Réussie |
+| Restauration du backup final | Validée |
+| Livraison au pôle BI | Effectuée |
+
+Le backup `olist_bi_final_20261224.backup` contient le Data Warehouse reconstruit et les prédictions ML.
+
+La reproductibilité du réentraînement et du scoring est validée sur les données historiques.
+
+La validation finale du dashboard Power BI sur ce backup reste à effectuer.
+
+Consulter la [documentation ML](documentation/Documentation_ML.md) pour les résultats détaillés.
+
 ## 14. Documentation
 
 ### Data Engineering
@@ -491,9 +517,10 @@ Chaque membre travaille sur sa branche avant l'intégration des contributions da
 | Dashboard final | 7 pages |
 | Validation fonctionnelle Power BI | Réalisée localement |
 | Intégration du dashboard final dans develop | Réalisée |
-| Reconstruction complète depuis Kaggle | À valider |
-| Reproductibilité du réentraînement ML | À valider |
-| Validation collective ETL + ML + BI | À effectuer |
+| Reconstruction complète depuis Kaggle | Validée par Data Engineering |
+| Reproductibilité du réentraînement ML | Validée |
+| Backup final enrichi ML | Restauré et transmis au pôle BI |
+| Validation collective ETL + ML + BI | ETL et ML validés, BI en attente |
 
 Les trois composantes initiales sont réunies dans
 la branche develop.
