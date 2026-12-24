@@ -247,7 +247,8 @@ Le pipeline effectue un rechargement complet des données. Il doit être exécut
 > des dependances PostgreSQL.
 > Sauvegarder les predictions avant toute reconstruction
 > et consulter la documentation ML.
-> La procedure de reconstruction complete reste a valider.
+> La procédure de reconstruction complète depuis Kaggle a été validée le 24 décembre 2026.
+> La reproductibilité du réentraînement et du scoring ML a également été confirmée.
 
 ## 11. Résultats Data Engineering
 
@@ -310,7 +311,7 @@ et nécessitent une validation humaine.
 ### Configuration du dashboard final
 
 - Serveur PostgreSQL : `localhost:5432`
-- Base locale finale : `olist_bi_final`
+- Base locale finale : `olist_bi_ml_final`
 - Schéma : `dw`
 - Mode de connexion : Import
 
@@ -318,6 +319,24 @@ Pour actualiser le dashboard sur un autre poste,
 restaurer la base finale contenant les objets BI et ML,
 adapter les paramètres des sources de données dans
 Power BI Desktop, puis actualiser les données.
+
+### Principaux indicateurs décisionnels
+
+| Indicateur | Résultat |
+|---|---:|
+| Chiffre d'affaires | 13 591 643,70 R$ |
+| Nombre de commandes | 99 441 |
+| Panier moyen | 137,75 R$ |
+| Délai moyen de livraison | 12,50 jours |
+| Taux de retard | 6,77 % |
+| Note moyenne | 4,09 / 5 |
+
+Les six indicateurs ont été comparés aux résultats
+des requêtes SQL exécutées sur la base finale
+`olist_bi_ml_final` le 24 décembre 2026.
+
+Les résultats affichés dans Power BI sont conformes
+aux résultats PostgreSQL.
 
 ### Livrables
 
@@ -330,6 +349,36 @@ Power BI Desktop, puis actualiser les données.
 Le dashboard final comporte sept pages.
 Sa validation fonctionnelle locale après intégration
 du Machine Learning a été réalisée le 23 décembre 2026.
+
+### Aperçu du dashboard Power BI
+
+#### 1. Vue d'ensemble
+
+![Vue d'ensemble](dashboard/screenshots/01_vue_ensemble.png)
+
+#### 2. Ventes
+
+![Ventes](dashboard/screenshots/02_ventes.png)
+
+#### 3. Logistique
+
+![Logistique](dashboard/screenshots/03_logistique.png)
+
+#### 4. Satisfaction
+
+![Satisfaction](dashboard/screenshots/04_satisfaction.png)
+
+#### 5. Vendeurs
+
+![Vendeurs](dashboard/screenshots/05_vendeurs.png)
+
+#### 6. Analyse prédictive
+
+![Analyse prédictive](dashboard/screenshots/06_analyse_predictive.png)
+
+#### 7. Performance ML
+
+![Performance ML](dashboard/screenshots/07_performance_ml.png)
 
 
 ## 13. Machine Learning
@@ -406,7 +455,7 @@ La reproductibilité du scoring avec le modèle Decision Tree sauvegardé est co
 
 Cette validation ne constitue pas un nouveau réentraînement du modèle.
 
-La reconstruction complète depuis Kaggle et la validation collective ETL + ML + BI restent à effectuer.
+La reconstruction complète depuis Kaggle a été validée le 24 décembre 2026, suivie de la validation ML et des contrôles fonctionnels BI.
 
 Les détails de la validation sont disponibles dans la [documentation ML](documentation/Documentation_ML.md).
 
@@ -447,7 +496,9 @@ Le backup `olist_bi_final_20261224.backup` contient le Data Warehouse reconstrui
 
 La reproductibilité du réentraînement et du scoring est validée sur les données historiques.
 
-La validation finale du dashboard Power BI sur ce backup reste à effectuer.
+La validation fonctionnelle du dashboard Power BI sur la base restaurée `olist_bi_ml_final` a été réalisée le 24 décembre 2026.
+
+Les sept pages sont opérationnelles et les six KPI principaux sont conformes aux résultats PostgreSQL.
 
 Consulter la [documentation ML](documentation/Documentation_ML.md) pour les résultats détaillés.
 
@@ -501,26 +552,27 @@ Chaque membre travaille sur sa branche avant l'intégration des contributions da
 | Modélisation dimensionnelle | Réalisée |
 | Acquisition des données | Réalisée |
 | Contrôles qualité | Réalisés |
-| Pipeline ETL | Validé individuellement |
-| Data Warehouse | Réalisé |
+| Pipeline ETL | Validé après reconstruction complète |
+| Data Warehouse | Réalisé et validé |
 | Business Intelligence | Réalisée |
-| Machine Learning | Réalisé et validé localement |
+| Machine Learning | Réalisé et validé |
 | Reproductibilité du scoring ML | Validée |
 | Contrôles SQL ML | 8/8 réussis |
 | Recalcul indépendant des performances ML | Validé |
 | Prédictions PostgreSQL | 96 282 |
 | Fusion initiale des trois branches | Réalisée |
 | Validation des comptages PostgreSQL | Réalisée |
-| Intégration ML dans Power BI | Réalisée localement |
+| Intégration ML dans Power BI | Validée |
 | Page Analyse prédictive | Réalisée |
 | Page Performance ML | Réalisée |
 | Dashboard final | 7 pages |
-| Validation fonctionnelle Power BI | Réalisée localement |
+| Validation fonctionnelle Power BI | Validée le 24 décembre 2026 |
 | Intégration du dashboard final dans develop | Réalisée |
-| Reconstruction complète depuis Kaggle | Validée par Data Engineering |
+| Reconstruction complète depuis Kaggle | Validée |
 | Reproductibilité du réentraînement ML | Validée |
-| Backup final enrichi ML | Restauré et transmis au pôle BI |
-| Validation collective ETL + ML + BI | ETL et ML validés, BI en attente |
+| Backup final enrichi ML | Restauré et validé |
+| Captures du dashboard | 7/7 disponibles sur GitHub |
+| Validation collective ETL + ML + BI | Contrôles réalisés sur la base finale |
 
 Les trois composantes initiales sont réunies dans
 la branche develop.
