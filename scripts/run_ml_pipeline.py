@@ -25,7 +25,7 @@ def main():
     parser.add_argument(
         "--db",
         default="olist_bi_test",
-        choices=["olist_bi_test", "olist_bi"]
+        choices=["olist_bi_test", "olist_bi_rebuild_test", "olist_bi"]
     )
 
     parser.add_argument(

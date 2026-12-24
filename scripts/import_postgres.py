@@ -150,7 +150,7 @@ def main():
 
             cursor.execute("SELECT current_database();")
 
-            if cursor.fetchone()[0] != "olist_bi":
+            if cursor.fetchone()[0] not in ("olist_bi", "olist_bi_rebuild_test"):
                 raise ValueError("Base de donnees incorrecte.")
 
             for filename, table_name in TABLES.items():
